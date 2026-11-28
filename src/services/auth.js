@@ -1,7 +1,7 @@
 /**
  * Auth Service — OAuth & SMTP proxy gateway integration.
  *
- * Validates gateway tokens against oauth.xiangenhu.info
+ * Validates gateway tokens against oauth.skoonline.org
  * and provides Express middleware for route protection.
  * Supports both Google OAuth login and email/password (SMTP) login.
  */
@@ -21,13 +21,17 @@ function cleanCache() {
     if (now - entry.ts > ttl) tokenCache.delete(key);
   }
 }
-setInterval(cleanCache, 60000);
+setInterval(cleanCache, 60000).unref();
 
 /**
  * Cache a token → user mapping (used by email-login route to pre-populate cache).
  */
 function cacheToken(token, user) {
   tokenCache.set(token, { user, ts: Date.now(), ttl: EMAIL_CACHE_TTL });
+}
+
+function invalidateToken(token) {
+  tokenCache.delete(token);
 }
 
 /**
@@ -52,6 +56,8 @@ async function verifyToken(token) {
   try {
     const resp = await fetch(`${GATEWAY}/auth/userinfo`, {
       headers: { 'Authorization': `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
     });
     if (resp.ok) {
       const data = await resp.json();
@@ -138,4 +144,4 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { verifyToken, extractToken, requireAuth, optionalAuth, isSuperAdmin, requireAdmin, cacheToken };
+module.exports = { verifyToken, extractToken, requireAuth, optionalAuth, isSuperAdmin, requireAdmin, cacheToken, invalidateToken };

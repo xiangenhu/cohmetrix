@@ -1,6 +1,6 @@
 const express = require('express');
 const config = require('../config');
-const { verifyToken, isSuperAdmin, cacheToken } = require('../services/auth');
+const { verifyToken, isSuperAdmin, cacheToken, invalidateToken } = require('../services/auth');
 
 const router = express.Router();
 const GATEWAY = config.oauth.gatewayUrl;
@@ -43,10 +43,14 @@ router.delete('/logout', async (req, res) => {
     return res.json({ message: 'Already logged out' });
   }
 
+  invalidateToken(token);
+
   try {
     await fetch(`${GATEWAY}/auth/logout`, {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
     });
   } catch {
     // Ignore gateway errors — clear locally regardless
@@ -82,6 +86,8 @@ async function proxyPost(path, body, authHeader) {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+    redirect: 'error',
   });
   const data = await resp.json();
   return { status: resp.status, data };

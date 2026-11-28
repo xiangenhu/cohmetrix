@@ -35,7 +35,7 @@ module.exports = {
   },
 
   oauth: {
-    gatewayUrl: process.env.OAUTH_GATEWAY_URL || 'https://oauth.xiangenhu.info',
+    gatewayUrl: (process.env.OAUTH_BASE_URL || process.env.OAUTH_GATEWAY_URL || 'https://oauth.skoonline.org').replace(/\/+$/, ''),
     provider: process.env.OAUTH_PROVIDER || 'google',
   },
 

@@ -1,5 +1,5 @@
 /**
- * Auth — Handles authentication via oauth.xiangenhu.info gateway.
+ * Auth — Handles authentication via oauth.skoonline.org gateway.
  * Supports both Google OAuth and email/password (SMTP) login.
  * Stores gateway token in sessionStorage (cleared on tab close).
  */
@@ -46,7 +46,7 @@ const Auth = (() => {
       const resp = await fetch('/api/auth/config');
       authConfig = await resp.json();
     } catch {
-      authConfig = { gatewayUrl: 'https://oauth.xiangenhu.info', provider: 'google' };
+      authConfig = { gatewayUrl: 'https://oauth.skoonline.org', provider: 'google' };
     }
 
     // Check for OAuth callback
