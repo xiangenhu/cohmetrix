@@ -12,13 +12,14 @@ const TokenFooter = (() => {
   const fmt = (n) => (n || 0).toLocaleString();
 
   function estimateCost(promptTokens, completionTokens) {
-    if (!pricing) return 0;
+    if (!pricing || pricing.known === false) return null;
     const rawCost = (promptTokens / 1_000_000) * pricing.promptPer1M +
                     (completionTokens / 1_000_000) * pricing.completionPer1M;
     return rawCost * costMultiplier;
   }
 
   function fmtUsd(amount) {
+    if (amount == null) return 'Provider billing';
     if (amount < 0.005) return '$0.00';
     if (amount < 0.10) return '$' + amount.toFixed(3);
     return '$' + amount.toFixed(2);
@@ -96,7 +97,7 @@ const TokenFooter = (() => {
         if (data.llm.pricing) {
           pricing = data.llm.pricing;
           const noteEl = document.getElementById('cost-note');
-          if (noteEl) noteEl.textContent = `${data.llm.name} ${data.llm.model}: $${pricing.promptPer1M}/M input, $${pricing.completionPer1M}/M output`;
+          if (noteEl) noteEl.textContent = pricing.known === false ? 'Your provider bills your personal account. Cost estimates are unavailable.' : `${data.llm.name} ${data.llm.model}: $${pricing.promptPer1M}/M input, $${pricing.completionPer1M}/M output`;
         }
       }
     } catch { /* ignore */ }

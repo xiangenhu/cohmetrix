@@ -14,7 +14,7 @@ npm start            # Production server (node src/server.js, port 8080)
 npm run dev          # Development with auto-reload (nodemon)
 ```
 
-Run `node --test test/auth.test.js` for authentication integration tests. No linter is configured.
+Run `npm test` for authentication integration tests. No linter is configured.
 
 ## Environment Setup
 
@@ -90,4 +90,4 @@ documents/{filename}               # shared document library
 
 - `SPECIFICATION.md` — 56KB scientific specification with full layer taxonomy, metric definitions, and PCA models
 
-Account gateway setup: see `docs/SKO_AUTH.md`. The default account gateway is `https://oauth.skoonline.org`; `OAUTH_BASE_URL` overrides `OAUTH_GATEWAY_URL`. Personal GenAI linking is separate from account authentication.
+Account gateway setup: see `docs/SKO_AUTH.md`. The default account gateway is `https://oauth.skoonline.org`; `OAUTH_BASE_URL` overrides `OAUTH_GATEWAY_URL`. Personal GenAI linking is separate from account authentication. See `docs/PERSONAL_AI.md` for the hosted setup, encrypted credential import, execution adapter and required server configuration.

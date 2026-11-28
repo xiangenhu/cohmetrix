@@ -30,6 +30,15 @@ const Quota = (() => {
   }
 
   function updateBalanceDisplay() {
+    if (quotaData.personalBilling) {
+      const fab = document.getElementById('cost-fab');
+      if (fab) { fab.textContent = 'Personal AI'; fab.classList.remove('quota-low', 'quota-ok'); }
+      for (const id of ['quota-remaining', 'quota-total', 'quota-spent', 'quota-modal-balance']) {
+        const el = document.getElementById(id); if (el) el.textContent = 'Provider billing';
+      }
+      const topup = document.getElementById('cost-topup-btn'); if (topup) topup.hidden = true;
+      return;
+    }
     // Topbar $ button — show balance
     const fab = document.getElementById('cost-fab');
     if (fab) fab.textContent = fmtUsd(quotaData.remaining);

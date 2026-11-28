@@ -5,6 +5,7 @@
  * Controlled by LLM_PROVIDER env var.
  */
 const config = require('../config');
+const aiContext = require('./aiContext');
 
 // ─── Token usage tracker ─────────────────────────────────────────────────────
 
@@ -14,11 +15,13 @@ class TokenTracker {
   }
   reset() {
     this.calls = 0;
+    this.unknownCalls = 0;
     this.promptTokens = 0;
     this.completionTokens = 0;
     this.totalTokens = 0;
     this.perCall = [];
   }
+  recordUnknown() { this.calls++; this.unknownCalls++; }
   record(prompt, completion) {
     this.calls++;
     this.promptTokens += prompt || 0;
@@ -29,6 +32,8 @@ class TokenTracker {
   getSummary() {
     return {
       calls: this.calls,
+      unknownCalls: this.unknownCalls,
+      usageComplete: this.unknownCalls === 0,
       promptTokens: this.promptTokens,
       completionTokens: this.completionTokens,
       totalTokens: this.totalTokens,
@@ -42,6 +47,7 @@ let activeTracker = new TokenTracker();
 // Session-level tracker: accumulates ALL token usage across every LLM call
 // (analysis, interpretation, help chat, rubric evaluation, etc.)
 const sessionTracker = new TokenTracker();
+const personalTrackers = new Map();
 
 // ─── Audit context & logger ─────────────────────────────────────────────────
 // Set before each LLM-calling action to tag interactions with user/project/file info.
@@ -49,11 +55,14 @@ let auditContext = { userId: null, projectId: null, fileName: null, action: null
 let auditCallback = null; // async (entry) => {} — set by server startup
 
 function setAuditContext(ctx) {
-  auditContext = { ...auditContext, ...ctx };
+  const local = aiContext.getStore();
+  if (local) local.auditContext = { ...local.auditContext, ...ctx };
+  else auditContext = { ...auditContext, ...ctx };
 }
 
 function getAuditContext() {
-  return { ...auditContext };
+  const local = aiContext.getStore();
+  return { ...(local ? local.auditContext || {} : auditContext) };
 }
 
 function setAuditCallback(cb) {
@@ -70,15 +79,27 @@ function emitAuditEntry(entry) {
 
 function createTracker() {
   const tracker = new TokenTracker();
-  activeTracker = tracker;
+  const local = aiContext.getStore();
+  if (local) local.tracker = tracker; else activeTracker = tracker;
   return tracker;
 }
 
 function getActiveTracker() {
+  const local = aiContext.getStore();
+  if (local) return local.tracker || (local.tracker = new TokenTracker());
   return activeTracker;
 }
 
 function getSessionTracker() {
+  const local = aiContext.getStore();
+  if (require('./personalAI').enabled() && local?.session) {
+    const key = require('node:crypto').createHash('sha256').update(local.session).digest('hex');
+    if (!personalTrackers.has(key)) {
+      if (personalTrackers.size >= 256) personalTrackers.delete(personalTrackers.keys().next().value);
+      personalTrackers.set(key, new TokenTracker());
+    }
+    return personalTrackers.get(key);
+  }
   return sessionTracker;
 }
 
@@ -108,7 +129,7 @@ const providers = {
         });
         // Track tokens (both per-analysis and session-wide)
         const usage = response.usage || {};
-        activeTracker.record(usage.input_tokens, usage.output_tokens);
+        getActiveTracker().record(usage.input_tokens, usage.output_tokens);
         sessionTracker.record(usage.input_tokens, usage.output_tokens);
         const responseText = response.content[0].text;
         // Audit log
@@ -119,7 +140,7 @@ const providers = {
           userPrompt: prompt,
           response: responseText,
           tokens: { prompt: usage.input_tokens || 0, completion: usage.output_tokens || 0 },
-          ...auditContext,
+          ...getAuditContext(),
         });
         return responseText;
       },
@@ -151,7 +172,7 @@ const providers = {
         if (data.error) throw new Error(`OpenAI: ${data.error.message}`);
         // Track tokens (both per-analysis and session-wide)
         const usage = data.usage || {};
-        activeTracker.record(usage.prompt_tokens, usage.completion_tokens);
+        getActiveTracker().record(usage.prompt_tokens, usage.completion_tokens);
         sessionTracker.record(usage.prompt_tokens, usage.completion_tokens);
         const responseText = data.choices[0].message.content;
         emitAuditEntry({
@@ -161,7 +182,7 @@ const providers = {
           userPrompt: prompt,
           response: responseText,
           tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-          ...auditContext,
+          ...getAuditContext(),
         });
         return responseText;
       },
@@ -193,7 +214,7 @@ const providers = {
         if (data.error) throw new Error(`Azure: ${data.error.message}`);
         // Track tokens (both per-analysis and session-wide)
         const usage = data.usage || {};
-        activeTracker.record(usage.prompt_tokens, usage.completion_tokens);
+        getActiveTracker().record(usage.prompt_tokens, usage.completion_tokens);
         sessionTracker.record(usage.prompt_tokens, usage.completion_tokens);
         const responseText = data.choices[0].message.content;
         emitAuditEntry({
@@ -203,7 +224,7 @@ const providers = {
           userPrompt: prompt,
           response: responseText,
           tokens: { prompt: usage.prompt_tokens || 0, completion: usage.completion_tokens || 0 },
-          ...auditContext,
+          ...getAuditContext(),
         });
         return responseText;
       },
@@ -246,6 +267,16 @@ async function complete(prompt, opts = {}) {
   if (langInstruction) {
     providerOpts.systemPrompt = (providerOpts.systemPrompt || 'You are an expert NLP analyst.') + langInstruction;
   }
+  if (require('./personalAI').enabled()) {
+    const result = await require('./personalAI').generate(prompt, providerOpts);
+    if (result.usage) {
+      getActiveTracker().record(result.usage.input, result.usage.output);
+      getSessionTracker().record(result.usage.input, result.usage.output);
+    }
+    else { getActiveTracker().recordUnknown(); getSessionTracker().recordUnknown(); }
+    emitAuditEntry({ timestamp: new Date().toISOString(), ...getAuditContext(), userId: aiContext.getStore()?.owner, provider: result.provider, model: result.model, billing: 'personal-provider', usageKnown: !!result.usage, tokens: result.usage ? { prompt: result.usage.input, completion: result.usage.output } : null, state: result.state });
+    return result.content;
+  }
   return getProvider().complete(prompt, providerOpts);
 }
 
@@ -268,6 +299,7 @@ async function batchProcess(items, promptFn, { batchSize, language } = {}) {
 }
 
 function getProviderInfo() {
+  if (require('./personalAI').enabled()) return { provider: 'personal', name: 'Your AI', model: 'User-selected personal model' };
   const p = getProvider();
   return { provider: config.llm.provider, name: p.name, model: p.model() };
 }
@@ -291,6 +323,7 @@ const MODEL_PRICING = {
 };
 
 function getPricing() {
+  if (require('./personalAI').enabled()) return { promptPer1M: 0, completionPer1M: 0, known: false, billing: 'personal-provider' };
   const model = getProvider().model();
   // Exact match
   if (MODEL_PRICING[model]) return MODEL_PRICING[model];

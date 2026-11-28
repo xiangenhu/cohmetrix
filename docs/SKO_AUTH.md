@@ -1,3 +1,5 @@
+> Personal AI and confidential Google login are now available behind GENAI_ENABLED. See [Personal AI](PERSONAL_AI.md). The compatibility behavior below applies when that flag is false.
+
 # SKO account integration
 
 Updated 2026-11-28. Neo-CohMetrix defaults to https://oauth.skoonline.org

@@ -31,6 +31,7 @@ app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['htm
 
 // ─── Public routes (no auth) ─────────────────────────────────────────────────
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/ai', require('./routes/ai'));
 
 // Genre taxonomy (static, no auth needed) — includes i18n hashes
 app.get('/api/genres', (req, res) => {
@@ -209,6 +210,8 @@ const storage = require('./services/storage');
 llmService.setAuditCallback((entry) => {
   // 1. Buffer full interaction for admin audit log (fire-and-forget, flushed in batches)
   storage.saveAuditEntry(entry);
+
+  if (entry.billing === 'personal-provider') return; // Provider bills the user's account.
 
   // 2. Calculate cost for this LLM call (with service multiplier)
   const pricing = llmService.getPricing();

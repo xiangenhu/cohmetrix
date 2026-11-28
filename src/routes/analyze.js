@@ -56,7 +56,7 @@ router.post('/', upload.single('file'), async (req, res) => {
     const userId = storage.getUserId(req.user);
     const quota = await storage.loadUserQuota(userId);
     const remaining = quota.quota - quota.spent;
-    if (remaining <= 0) {
+    if (remaining <= 0 && !require('../services/personalAI').enabled()) {
       return res.status(402).json({
         error: 'Insufficient balance. Please add funds to continue.',
         quota_exceeded: true,

@@ -9,7 +9,13 @@ const PROVIDER = config.oauth.provider;
 /**
  * GET /api/auth/login — Redirect to OAuth provider login.
  */
+router.get('/oauth/callback', (req, res) => {
+  require('../services/skoLogin').finish(req, res).catch(() => res.status(502).send('SKO sign-in could not complete. Check the app registration and storage configuration.'));
+});
 router.get('/login', (req, res) => {
+  if (require('../services/personalAI').enabled()) {
+    return require('../services/skoLogin').start(req, res).catch(() => res.status(502).send('SKO sign-in could not start. Check the app registration and storage configuration.'));
+  }
   const redirectUri = req.query.redirect_uri || `${req.protocol}://${req.get('host')}/`;
   const loginUrl = `${GATEWAY}/auth/${PROVIDER}/login?redirect_uri=${encodeURIComponent(redirectUri)}`;
   res.redirect(loginUrl);
@@ -44,6 +50,12 @@ router.delete('/logout', async (req, res) => {
   }
 
   invalidateToken(token);
+  if (token.startsWith('ncm_')) {
+    try {
+      await require('../services/aiStore').getStore().remove('sessions', require('../services/skoLogin').hash(token));
+    } catch { return res.status(503).json({ error: 'Sign-out could not complete. Please try again.' }); }
+    return res.json({ message: 'Logged out' });
+  }
 
   try {
     await fetch(`${GATEWAY}/auth/logout`, {
@@ -65,6 +77,7 @@ router.delete('/logout', async (req, res) => {
 router.get('/config', (req, res) => {
   res.json({
     gatewayUrl: GATEWAY,
+    genaiOrigin: process.env.GENAI_ORIGIN || GATEWAY,
     provider: PROVIDER,
   });
 });

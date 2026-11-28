@@ -1324,7 +1324,7 @@ const Projects = (() => {
       const costArea = s.querySelector('#proj-cost-area');
       costArea.className = 'proj-cost-summary';
       costArea.innerHTML = `
-        <div class="proj-cost-total"><span data-i18n="85f4ef04044749e5">Estimated cost:</span> ~$${data.estimatedCost.toFixed(3)}</div>
+        <div class="proj-cost-total"><span data-i18n="85f4ef04044749e5">Estimated cost:</span> ${data.estimatedCost == null ? 'Billed directly by your provider; estimate unavailable' : '~$' + data.estimatedCost.toFixed(3)}</div>
         <div class="proj-cost-row"><span data-i18n="25c55ce79c23be69">Total words</span><strong>${data.totalWords.toLocaleString()}</strong></div>
         <div class="proj-cost-row"><span data-i18n="4db7759dca08e87d">Estimated tokens</span><strong>${data.totalEstimatedTokens.toLocaleString()}</strong></div>
         <div class="proj-cost-row"><span data-i18n="a852520d7d5f55f0">LLM calls per file</span><strong>${data.llmCallsPerFile}</strong></div>
@@ -1334,7 +1334,7 @@ const Projects = (() => {
 
       const runBtn = s.querySelector('#proj-run');
       runBtn.disabled = false;
-      runBtn.textContent = `Run Analysis ($${data.estimatedCost.toFixed(3)}) \u2192`; runBtn.setAttribute('data-i18n', '658e795fe0ec9ce0');
+      runBtn.textContent = data.estimatedCost == null ? 'Run Analysis →' : `Run Analysis ($${data.estimatedCost.toFixed(3)}) \u2192`; runBtn.setAttribute('data-i18n', '658e795fe0ec9ce0');
       runBtn.addEventListener('click', () => runBatchAnalysis());
     } catch (err) {
       s.querySelector('#proj-cost-area').textContent = 'Could not estimate cost.'; s.querySelector('#proj-cost-area').setAttribute('data-i18n', 'd9cf2c38576b179b');

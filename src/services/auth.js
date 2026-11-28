@@ -41,6 +41,12 @@ function invalidateToken(token) {
  */
 async function verifyToken(token) {
   if (!token) return null;
+  if (token.startsWith('ncm_')) {
+    const { getStore } = require('./aiStore');
+    const { hash } = require('./skoLogin');
+    const session = await getStore().get('sessions', hash(token));
+    return session && session.expires > Date.now() ? session.user : null;
+  }
 
   // Check cache first (works for both OAuth and email tokens)
   const cached = tokenCache.get(token);
@@ -103,7 +109,7 @@ function requireAuth(req, res, next) {
     }
     req.user = user;
     req.gatewayToken = token;
-    next();
+    require('./aiContext').run({ owner: require('./personalAI').ownerOf(user), session: token }, next);
   }).catch(() => {
     res.status(500).json({ error: 'Authentication service unavailable.' });
   });
@@ -121,6 +127,7 @@ function optionalAuth(req, res, next) {
       req.user = user;
       req.gatewayToken = token;
     }
+    if (user) return require('./aiContext').run({ owner: require('./personalAI').ownerOf(user), session: token }, next);
     next();
   }).catch(() => next());
 }
@@ -130,7 +137,8 @@ function optionalAuth(req, res, next) {
  */
 function isSuperAdmin(user) {
   const adminEmail = config.admin?.superAdminEmail;
-  return !!(adminEmail && user?.email && user.email.toLowerCase() === adminEmail.toLowerCase());
+  const email = user?.email || user?.user?.email;
+  return !!(adminEmail && email && email.toLowerCase() === adminEmail.toLowerCase());
 }
 
 /**

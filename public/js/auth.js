@@ -25,6 +25,9 @@ const Auth = (() => {
    */
   function handleCallback() {
     const params = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const localToken = fragment.get('auth_token');
+    if (localToken) { setToken(localToken); window.history.replaceState({}, '', window.location.pathname); return true; }
     const token = params.get('token');
     const success = params.get('success');
 
@@ -102,6 +105,8 @@ const Auth = (() => {
         <button class="logout-btn" id="logout-btn" data-i18n="d0527e4b3d658351">Logout</button>`;
       document.getElementById('logout-btn').addEventListener('click', logout);
     }
+
+    import('/js/personal-ai.js').then(module => module.mount()).catch(() => { console.error('AI settings could not load.'); });
 
     // Init app modules
     App.init();
