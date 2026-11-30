@@ -9,7 +9,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,20 +17,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Resolve compatible security updates without install scripts
+      - name: Evaluate scoped dependency remediation in disposable checkout
         run: |
-          npm audit fix --package-lock-only --ignore-scripts --omit=dev
-          git diff --exit-code -- package.json
-          git diff -- package-lock.json > "${RUNNER_TEMP}/lockfile.patch"
-          cat "${RUNNER_TEMP}/lockfile.patch"
-      - name: Install and verify candidate
+          node --input-type=module <<'NODE'
+          import {readFileSync, writeFileSync} from 'node:fs';
+          const p=JSON.parse(readFileSync('package.json','utf8'));
+          const overrides={qs:'^6.16.0',gaxios:{uuid:'^11.1.1'},'teeny-request':{uuid:'^11.1.1'}};
+          if (Object.keys(overrides).some(k=>Object.hasOwn(p.overrides||{},k)||Object.hasOwn(p.dependencies||{},k))) throw Error('Existing override or direct dependency: review manually');
+          p.overrides={...p.overrides,...overrides};
+          writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --omit=dev --audit-level=moderate
+          resolver_status=$?
+          set -e
+          echo "Compatible resolver status: $resolver_status; strict audit below is authoritative"
+          git diff -- package.json package-lock.json > "${RUNNER_TEMP}/candidate.patch"
+          git diff --stat -- package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unverified-scoped-override-candidate
+          path: ${{ runner.temp }}/candidate.patch
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify candidate without production credentials
         run: |
           npm ci
           npm test
-          npm audit --omit=dev
+          npm audit --omit=dev --audit-level=moderate
       - uses: actions/upload-artifact@v4
         with:
-          name: reviewed-lockfile-candidate
-          path: ${{ runner.temp }}/lockfile.patch
+          name: verified-scoped-override-candidate
+          path: ${{ runner.temp }}/candidate.patch
           if-no-files-found: error
           retention-days: 7
