@@ -31,3 +31,43 @@ test('AI launcher rejects mismatched central asset pair before mounting', () => 
   assert.ok(source.includes("shared.STUDIO_RELEASE !== '2.0.0-preview.2'"));
   assert.ok(source.indexOf("shared.STUDIO_RELEASE !==") < source.indexOf("launcher = mountAccountLauncher"));
 });
+
+test('footer follows existing html lang changes without duplicate mounts', async () => {
+  const source = read('js/studio-mount.js').replace(
+    "import('https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.js')",
+    'Promise.resolve(shared)'
+  );
+  const host = {};
+  const root = { lang: 'en' };
+  const mounts = [], destroyed = [];
+  let onChange;
+  const document = { documentElement: root, getElementById: () => host };
+  const window = { location: { href: 'https://neocohmetrix.skoonline.org/' } };
+  const I18nConfig = { detectLanguage: () => 'en' };
+  const shared = {
+    STUDIO_RELEASE: '2.0.0-preview.2',
+    mountStudioFooter(target, config) {
+      assert.equal(target, host);
+      mounts.push(config.language);
+      return { destroy() { destroyed.push(config.language); } };
+    }
+  };
+  class MutationObserver {
+    constructor(fn) { onChange = fn; }
+    observe(target, options) {
+      assert.equal(target, root);
+      assert.deepEqual(options.attributeFilter, ['lang']);
+    }
+  }
+  const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+  await new AsyncFunction('document', 'window', 'I18nConfig', 'MutationObserver', 'shared', source)(
+    document, window, I18nConfig, MutationObserver, shared
+  );
+  assert.deepEqual(mounts, ['en']);
+  root.lang = 'zh'; onChange(); onChange();
+  assert.deepEqual(mounts, ['en', 'zh']);
+  assert.deepEqual(destroyed, ['en']);
+  root.lang = 'en'; onChange();
+  assert.deepEqual(mounts, ['en', 'zh', 'en']);
+  assert.deepEqual(destroyed, ['en', 'zh']);
+});
