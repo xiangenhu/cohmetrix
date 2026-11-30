@@ -1,0 +1,23 @@
+name: Studio shell regression
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node --test test/studio-shell.test.js
+      - run: node --input-type=module --check < public/js/studio-mount.js
+      - run: node --input-type=module --check < public/js/personal-ai.js
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev
