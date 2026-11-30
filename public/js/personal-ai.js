@@ -5,6 +5,8 @@ export async function mount() {
   if (!response.ok) throw Error('Account settings unavailable.');
   const config = await response.json();
   const gateway = new URL(config.genaiOrigin || config.gatewayUrl);
+  const styleUrl = gateway.origin + '/sdk/v2.0.0-preview.1/studio.css';
+  if (!document.querySelector('link[data-sko-studio-css]')) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = styleUrl; link.dataset.skoStudioCss = 'true'; document.head.appendChild(link); }
   if (gateway.protocol !== 'https:' || gateway.origin !== gateway.href.replace(/\/$/, '')) throw Error('Invalid gateway origin.');
   let host = document.getElementById('personal-ai-launcher');
   if (!host) {
@@ -16,7 +18,7 @@ export async function mount() {
   fallback.onclick = () => { fallback.textContent = 'AI settings unavailable — reload to try again'; };
   host.replaceChildren(fallback);
   let shared;
-  try { shared = await import(gateway.origin + '/genaiInstruction/ui/v1/services.js'); }
+  try { shared = await import(gateway.origin + '/sdk/v2.0.0-preview.1/studio.js'); }
   catch { fallback.textContent = 'Your AI — settings unavailable'; return; }
   const { mountAccountLauncher, openGenAISetup } = shared;
   host.replaceChildren();
