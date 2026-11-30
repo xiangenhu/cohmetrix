@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/css/info-modal.css">
   <link rel="stylesheet" href="/css/token-footer.css">
   <link rel="stylesheet" href="/css/i18n.css">
+  <link rel="stylesheet" data-sko-studio-css="true" href="https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.css">
 </head>
 <body>
 <div class="app">
@@ -452,5 +453,7 @@
   // Initialize i18n (language from ?lang= URL param)
   I18nSelector.init();
 </script>
+<div id="studio-footer-host"></div>
+<script type="module" src="/js/studio-mount.js"></script>
 </body>
 </html>
