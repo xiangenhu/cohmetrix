@@ -24,3 +24,10 @@ test('footer uses central renderer and locale detection; launcher uses matched r
   assert.ok(!launcher.includes('preview.1'));
   assert.ok(launcher.indexOf('Invalid gateway origin') < launcher.indexOf('document.head.appendChild(link)'));
 });
+
+test('AI launcher rejects mismatched central asset pair before mounting', () => {
+  const source = read('js/personal-ai.js');
+  assert.ok(source.includes("existingStyle.href !== styleUrl"));
+  assert.ok(source.includes("shared.STUDIO_RELEASE !== '2.0.0-preview.2'"));
+  assert.ok(source.indexOf("shared.STUDIO_RELEASE !==") < source.indexOf("launcher = mountAccountLauncher"));
+});
