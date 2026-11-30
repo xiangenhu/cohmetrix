@@ -282,6 +282,7 @@
       .lp-layers-grid { grid-template-columns: repeat(2,1fr); }
     }
   </style>
+  <link rel="stylesheet" data-sko-studio-css="true" href="https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.css">
 </head>
 <body>
 <div class="app">
@@ -802,5 +803,7 @@
   },{root:document.getElementById('s-login'),threshold:0.05});
   document.querySelectorAll('.lp-fi').forEach(el=>lpObs.observe(el));
 </script>
+<div id="studio-footer-host"></div>
+<script type="module" src="/js/studio-mount.js"></script>
 </body>
 </html>
