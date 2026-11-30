@@ -1,0 +1,36 @@
+name: Studio dependency repair candidate
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/studio-lockfile-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Resolve compatible security updates without install scripts
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts --omit=dev
+          git diff --exit-code -- package.json
+          git diff -- package-lock.json > "${RUNNER_TEMP}/lockfile.patch"
+          cat "${RUNNER_TEMP}/lockfile.patch"
+      - name: Install and verify candidate
+        run: |
+          npm ci
+          npm test
+          npm audit --omit=dev
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-lockfile-candidate
+          path: ${{ runner.temp }}/lockfile.patch
+          if-no-files-found: error
+          retention-days: 7
