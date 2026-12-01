@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'public', name), 'utf8');
-const release = 'https://oauth.skoonline.org/sdk/v2.0.0-preview.2';
+const release = 'https://oauth.skoonline.org/sdk/v2.0.0-preview.3';
 test('primary templates use one matched central stylesheet and mount', () => {
   for (const page of ['index.html', 'landing.html', 'app.html']) {
     const html = read(page);
@@ -28,13 +28,13 @@ test('footer uses central renderer and locale detection; launcher uses matched r
 test('AI launcher rejects mismatched central asset pair before mounting', () => {
   const source = read('js/personal-ai.js');
   assert.ok(source.includes("existingStyle.href !== styleUrl"));
-  assert.ok(source.includes("shared.STUDIO_RELEASE !== '2.0.0-preview.2'"));
+  assert.ok(source.includes("shared.STUDIO_RELEASE !== '2.0.0-preview.3'"));
   assert.ok(source.indexOf("shared.STUDIO_RELEASE !==") < source.indexOf("launcher = mountAccountLauncher"));
 });
 
 test('footer follows existing html lang changes without duplicate mounts', async () => {
   const source = read('js/studio-mount.js').replace(
-    "import('https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.js')",
+    "import('https://oauth.skoonline.org/sdk/v2.0.0-preview.3/studio.js')",
     'Promise.resolve(shared)'
   );
   const host = {};
@@ -45,7 +45,7 @@ test('footer follows existing html lang changes without duplicate mounts', async
   const window = { location: { href: 'https://neocohmetrix.skoonline.org/' } };
   const I18nConfig = { detectLanguage: () => 'en' };
   const shared = {
-    STUDIO_RELEASE: '2.0.0-preview.2',
+    STUDIO_RELEASE: '2.0.0-preview.3',
     mountStudioFooter(target, config) {
       assert.equal(target, host);
       mounts.push(config.language);
@@ -81,4 +81,12 @@ test("Studio replaces the original marketing footer, not adds a second footer", 
     assert.match(html, /Built on the multilevel framework of discourse comprehension/, page);
   }
   assert.match(read("app.html"), /src="\/js\/token-footer.js"/); // existing cost display is unique functionality
+});
+
+ test("U01 rejects stale releases in all normal templates and entrypoints", () => {
+  for (const name of ["index.html","landing.html","app.html","js/studio-mount.js","js/personal-ai.js"]) {
+    const source = read(name);
+    assert.doesNotMatch(source, /2\.0\.0-preview\.[12]\b/, name);
+    if (name.endsWith(".html")) assert.equal(source.split("data-sko-studio-css").length, 2, name);
+  }
 });
