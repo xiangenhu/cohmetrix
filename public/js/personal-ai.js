@@ -6,7 +6,7 @@ export async function mount() {
   const config = await response.json();
   const gateway = new URL(config.genaiOrigin || config.gatewayUrl);
   if (gateway.protocol !== 'https:' || gateway.origin !== gateway.href.replace(/\/$/, '')) throw Error('Invalid gateway origin.');
-  const styleUrl = 'https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.css';
+  const styleUrl = 'https://oauth.skoonline.org/sdk/v2.0.0-preview.3/studio.css';
   const existingStyle = document.querySelector('link[data-sko-studio-css]');
   if (existingStyle && existingStyle.href !== styleUrl) throw Error('Unexpected Studio stylesheet release.');
   if (!existingStyle) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = styleUrl; link.dataset.skoStudioCss = 'true'; document.head.appendChild(link); }
@@ -20,9 +20,9 @@ export async function mount() {
   fallback.onclick = () => { fallback.textContent = 'AI settings unavailable — reload to try again'; };
   host.replaceChildren(fallback);
   let shared;
-  try { shared = await import('https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.js'); }
+  try { shared = await import('https://oauth.skoonline.org/sdk/v2.0.0-preview.3/studio.js'); }
   catch { fallback.textContent = 'Your AI — settings unavailable'; return; }
-  if (shared.STUDIO_RELEASE !== '2.0.0-preview.2') {
+  if (shared.STUDIO_RELEASE !== '2.0.0-preview.3') {
     fallback.textContent = 'Your AI — settings unavailable'; return;
   }
   const { mountAccountLauncher, openGenAISetup } = shared;
