@@ -71,3 +71,14 @@ test('footer follows existing html lang changes without duplicate mounts', async
   assert.deepEqual(mounts, ['en', 'zh', 'en']);
   assert.deepEqual(destroyed, ['en', 'zh']);
 });
+
+
+test("Studio replaces the original marketing footer, not adds a second footer", () => {
+  for (const page of ["index.html", "landing.html"]) {
+    const html = read(page);
+    assert.doesNotMatch(html, /<footer\b|\.lp-footer\b|\.lp-f-(?:brand|credit|sub)\b|\.f-(?:brand|credit|sub)\b/i, page);
+    assert.equal(html.split('id="studio-footer-host"').length, 2, page);
+    assert.match(html, /Built on the multilevel framework of discourse comprehension/, page);
+  }
+  assert.match(read("app.html"), /src="\/js\/token-footer.js"/); // existing cost display is unique functionality
+});
