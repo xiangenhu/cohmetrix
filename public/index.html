@@ -247,17 +247,6 @@
     .lp-big-cta:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 60px rgba(45,212,191,0.55), 0 0 120px rgba(34,211,238,0.3); }
     .lp-big-cta svg { width: 22px; height: 22px; }
 
-    /* ── FOOTER ── */
-    .lp-footer {
-      padding: 40px 24px 36px; border-top: 1px solid var(--lp-border);
-      text-align: center; background: var(--lp-bg);
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-    }
-    .lp-f-brand { font-size: 14px; font-weight: 600; color: var(--lp-text2); }
-    .lp-f-credit { font-size: 12px; color: var(--lp-text3); line-height: 1.6; }
-    .lp-f-credit strong { color: var(--lp-text2); font-weight: 600; }
-    .lp-f-sub { font-size: 11px; color: var(--lp-text3); opacity: 0.6; font-family: var(--font-mono); letter-spacing: 0.3px; margin-top: 2px; }
-
     /* ── FADE IN ── */
     .lp-fi { opacity: 0; transform: translateY(36px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
     .lp-fi.lp-vis { opacity: 1; transform: translateY(0); }
@@ -282,6 +271,7 @@
       .lp-layers-grid { grid-template-columns: repeat(2,1fr); }
     }
   </style>
+  <link rel="stylesheet" data-sko-studio-css="true" href="https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.css">
 </head>
 <body>
 <div class="app">
@@ -404,11 +394,7 @@
       <div class="lp-hero-note" style="margin-top:12px">Your Google account is used for authentication only</div>
     </div>
 
-    <footer class="lp-footer">
-      <div class="lp-f-brand">NeoCohMetrix</div>
-      <div class="lp-f-credit">Created by <strong>Xiangen Hu</strong>, Chair Professor of Learning Sciences &amp; Technologies, PolyU, Hong Kong SAR, P. R. China</div>
-      <div class="lp-f-sub">Built on the multilevel framework of discourse comprehension</div>
-    </footer>
+    <p class="lp-hero-note" style="text-align:center;margin:0 16px 16px">Built on the multilevel framework of discourse comprehension</p>
 
   </div>
 
@@ -802,5 +788,7 @@
   },{root:document.getElementById('s-login'),threshold:0.05});
   document.querySelectorAll('.lp-fi').forEach(el=>lpObs.observe(el));
 </script>
+<div id="studio-footer-host"></div>
+<script type="module" src="/js/studio-mount.js"></script>
 </body>
 </html>

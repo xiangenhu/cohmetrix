@@ -371,17 +371,6 @@
     .big-cta:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 60px rgba(45,212,191,0.55), 0 0 120px rgba(34,211,238,0.3); }
     .big-cta svg { width: 22px; height: 22px; }
 
-    /* ── FOOTER ── */
-    footer {
-      padding: 40px 24px 36px; border-top: 1px solid var(--border);
-      text-align: center; background: var(--bg);
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-    }
-    .f-brand { font-size: 14px; font-weight: 600; color: var(--text2); }
-    .f-credit { font-size: 12px; color: var(--text3); line-height: 1.6; }
-    .f-credit strong { color: var(--text2); font-weight: 600; }
-    .f-sub { font-size: 11px; color: var(--text3); opacity: 0.6; font-family: var(--mono); letter-spacing: 0.3px; margin-top: 2px; }
-
     /* ── LOGIN MODAL ── */
     .login-overlay { display:none; position:fixed; inset:0; z-index:200; align-items:center; justify-content:center; }
     .login-overlay.open { display:flex; }
@@ -475,6 +464,7 @@
     }
   </style>
   <link rel="stylesheet" href="/css/i18n.css">
+  <link rel="stylesheet" data-sko-studio-css="true" href="https://oauth.skoonline.org/sdk/v2.0.0-preview.2/studio.css">
 </head>
 <body>
 
@@ -620,12 +610,8 @@
   <div class="hero-note" style="margin-top:12px" data-i18n="69ac09cb9a60bcb4">Sign in with Google or create an account with email</div>
 </div>
 
-<!-- FOOTER -->
-<footer>
-  <div class="f-brand" data-i18n="ce5468a30656a2a7">NeoCohMetrix</div>
-  <div class="f-credit" data-i18n="e2f80ef34261549b" data-i18n-html>Created by <strong>Xiangen Hu</strong>, Chair Professor of Learning Sciences &amp; Technologies, PolyU, Hong Kong SAR, P. R. China</div>
-  <div class="f-sub" data-i18n="d39ddbd4ee40e380">Built on the multilevel framework of discourse comprehension</div>
-</footer>
+<p class="hero-note" style="text-align:center;margin:0 16px 16px" data-i18n="d39ddbd4ee40e380">Built on the multilevel framework of discourse comprehension</p>
+<div id="studio-footer-host"></div>
 
 <!-- LOGIN MODAL -->
 <div class="login-overlay" id="login-overlay">
@@ -973,5 +959,6 @@ if (typeof I18nSelector !== 'undefined') {
   I18nSelector.init();
 }
 </script>
+<script type="module" src="/js/studio-mount.js"></script>
 </body>
 </html>
