@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'public', name), 'utf8');
-const release = 'https://oauth.skoonline.org/sdk/v2.0.0-preview.3';
+const release = 'https://oauth.skoonline.org/sdk';
 test('primary templates use one matched central stylesheet and mount', () => {
   for (const page of ['index.html', 'landing.html', 'app.html']) {
     const html = read(page);
@@ -28,13 +28,13 @@ test('footer uses central renderer and locale detection; launcher uses matched r
 test('AI launcher rejects mismatched central asset pair before mounting', () => {
   const source = read('js/personal-ai.js');
   assert.ok(source.includes("existingStyle.href !== styleUrl"));
-  assert.ok(source.includes("shared.STUDIO_RELEASE !== '2.0.0-preview.3'"));
-  assert.ok(source.indexOf("shared.STUDIO_RELEASE !==") < source.indexOf("launcher = mountAccountLauncher"));
+  assert.ok(source.includes("typeof shared.mountAccountLauncher !== 'function'"));
+  assert.ok(source.indexOf("typeof shared.mountAccountLauncher !==") < source.indexOf("launcher = mountAccountLauncher"));
 });
 
 test('footer follows existing html lang changes without duplicate mounts', async () => {
   const source = read('js/studio-mount.js').replace(
-    "import('https://oauth.skoonline.org/sdk/v2.0.0-preview.3/studio.js')",
+    "import('https://oauth.skoonline.org/sdk/studio.js')",
     'Promise.resolve(shared)'
   );
   const host = {};
@@ -90,3 +90,4 @@ test("Studio replaces the original marketing footer, not adds a second footer", 
     if (name.endsWith(".html")) assert.equal(source.split("data-sko-studio-css").length, 2, name);
   }
 });
+
