@@ -11,17 +11,17 @@ const ownerOf = user => {
   if (typeof email !== 'string' || !email) throw Error('Sign in before configuring AI.');
   return email.toLowerCase();
 };
-function settings() {
+function settings(forLogin = false) {
   const origin = process.env.GENAI_ORIGIN || config.oauth.gatewayUrl;
   const clientId = process.env.PROXY_CLIENT_ID;
   const clientSecret = process.env.PROXY_CLIENT_SECRET;
   const callback = process.env.GENAI_CALLBACK_URL;
-  if (!enabled() || !clientId || !clientSecret || !callback || !/^[a-f\d]{64}$/i.test(process.env.GENAI_TOKEN_ENCRYPTION_KEY || '')) throw Error('Personal AI setup requires administrator configuration.');
+  if ((!forLogin && !enabled()) || !clientId || !clientSecret || !callback || !/^[a-f\d]{64}$/i.test(process.env.GENAI_TOKEN_ENCRYPTION_KEY || '')) throw Error('Personal AI setup requires administrator configuration.');
   const url = new URL(process.env.GENAI_CALLBACK_URL || '');
   if (url.protocol !== 'https:' || url.search || url.hash || url.username || url.password) throw Error('Register an exact HTTPS GENAI_CALLBACK_URL.');
   return { origin, clientId, clientSecret, callback: url.href };
 }
-const client = () => new GenAIClient(settings());
+const client = (forLogin = false) => new GenAIClient(settings(forLogin));
 function summary(record) {
   return record ? { id: record.connection.id, name: record.connection.provider, provider: record.connection.provider, model: record.connection.model, capability: 'text' } : null;
 }
