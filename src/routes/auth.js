@@ -3,6 +3,7 @@ const config = require('../config');
 const { verifyToken, isSuperAdmin, cacheToken, invalidateToken } = require('../services/auth');
 
 const router = express.Router();
+router.use((_req,res,next)=>{res.set('Cache-Control','private, no-store');res.set('Referrer-Policy','no-referrer');next();});
 const GATEWAY = config.oauth.gatewayUrl;
 const PROVIDER = config.oauth.provider;
 

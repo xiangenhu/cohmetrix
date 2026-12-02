@@ -67,6 +67,7 @@ test('Google login and email login use SKO account routes', async () => {
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
     const login = await originalFetch(origin + '/api/auth/login?redirect_uri=' + encodeURIComponent(origin + '/app.html'), { redirect: 'manual' });
+    assert.equal(login.headers.get('cache-control'),'private, no-store');assert.equal(login.headers.get('referrer-policy'),'no-referrer');
     const target = new URL(login.headers.get('location'));
     assert.equal(target.origin, config.oauth.gatewayUrl);
     assert.equal(target.pathname, '/auth/google/login');
