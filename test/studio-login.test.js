@@ -12,6 +12,11 @@ test('a cancelled or unavailable SDK never creates a native Google fallback',asy
  const cancelled=bindStudioLogin(host(),{load:async()=>({mountGoogleSignIn(){count++}})});cancelled.destroy();await cancelled.ready;assert.equal(count,0);
  const node=host(),failed=bindStudioLogin(node,{load:async()=>{throw Error('outage')}});await failed.ready;assert.equal(node.dataset.studioUnavailable,'true');assert.equal(node.role,'status');
 });
+test('a language change while the shared SDK loads is applied to the mounted panel',async()=>{
+ const {bindStudioLogin}=await import('../public/js/studio-login.mjs');let config;
+ const binding=bindStudioLogin(host(),{language:'en',load:async()=>({mountGoogleSignIn(_host,options){config=options;return {destroy(){}}}})});
+ binding.updateLanguage('zh-Hant');await binding.ready;assert.equal(config.language,'zh-Hant');binding.destroy();
+});
 test('failed durable logout retains the opaque browser token for a safe retry',async()=>{
  const values=new Map([['ncm_gateway_token','ncm_synthetic']]);let notified=0;
  const context={sessionStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},fetch:async()=>({ok:false}),window:{alert(){notified++}},console};

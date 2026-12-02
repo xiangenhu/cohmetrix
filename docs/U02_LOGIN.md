@@ -18,6 +18,7 @@ email, preserving projects, quotas and personal AI records.
 
 Required private deployment configuration: `PROXY_CLIENT_ID=neocohmetrix`,
 `PROXY_CLIENT_SECRET`, `GENAI_ORIGIN=https://oauth.skoonline.org`,
+`OAUTH_BASE_URL=https://oauth.skoonline.org`,
 `GENAI_TOKEN_ENCRYPTION_KEY` (32 random bytes as 64 hex characters),
 `GENAI_CALLBACK_URL=https://neocohmetrix.skoonline.org/api/ai/callback` and the
 existing private GCS bucket. Register both `/api/auth/oauth/callback` and
