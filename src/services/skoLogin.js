@@ -3,12 +3,18 @@ const crypto = require('node:crypto');
 const ai = require('./personalAI');
 const { getStore } = require('./aiStore');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
-const callback = () => new URL('/api/auth/oauth/callback', ai.settings().callback).href;
+const configured = () => !!(process.env.PROXY_CLIENT_ID || process.env.PROXY_CLIENT_SECRET);
+const callback = () => new URL('/api/auth/oauth/callback', ai.settings(true).callback).href;
+async function createSession(profile, receipt, receiptLifetime = 300) {
+  const token='ncm_'+crypto.randomBytes(32).toString('base64url');
+  await getStore().put('sessions',hash(token),{user:{user:profile},...(receipt?{receipt,receiptExpiresAt:Date.now()+Math.max(0,Number(receiptLifetime)||300)*1000}:{}),expires:Date.now()+12*3600000},true);
+  return token;
+}
 async function start(req, res) {
   const state = crypto.randomBytes(32).toString('base64url');
   const verifier = crypto.randomBytes(32).toString('base64url');
-  const options = ai.settings();
-  const result = await ai.client().request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
+  const options = ai.settings(true);
+  const result = await ai.client(true).request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
   const url = new URL(result.url);
   if (url.origin !== new URL(options.origin).origin) throw Error('Invalid sign-in origin.');
   await getStore().put('pending-login', hash(state), { verifier, expires: Date.now() + 10 * 60000 }, true);
@@ -16,18 +22,18 @@ async function start(req, res) {
   res.redirect(url.href);
 }
 async function finish(req, res) {
-  const state = String(req.query.state || '');
+  const state = req.query.state;
+  if(typeof state!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(state)||typeof req.query.code!=='string'||!req.query.code||req.query.code.length>4096)return res.status(403).send('Restart sign-in in this application.');
   const cookie = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('ncm_login_state='))?.slice(16);
   if (!state || state !== cookie) return res.status(403).send('Sign-in state did not match. Start again.');
   const pending = await getStore().consume('pending-login', hash(state));
   res.clearCookie('ncm_login_state', { path: '/api/auth', secure: true, httpOnly: true, sameSite: 'lax' });
   if (!pending || pending.expires < Date.now()) return res.status(403).send('Sign-in expired. Start again.');
-  const options = ai.settings();
-  const result = await ai.client().request('/services/oauth/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { code: String(req.query.code || ''), redirect_uri: callback(), code_verifier: pending.verifier } });
-  if (!result.user?.email || !result.user?.sub || result.user.emailVerified !== true || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
-  const token = 'ncm_' + crypto.randomBytes(32).toString('base64url');
-  await getStore().put('sessions', hash(token), { user: { user: result.user }, receipt: result.sso_receipt, expires: Date.now() + 12 * 3600000 }, true);
+  const options = ai.settings(true);
+  const result = await ai.client(true).request('/services/oauth/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { code: String(req.query.code || ''), redirect_uri: callback(), code_verifier: pending.verifier } });
+  if (!result.user?.email || !result.user?.sub || result.user.emailVerified !== true || (result.user.provider && result.user.provider !== 'google') || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
+  const token = await createSession(result.user,result.sso_receipt,result.sso_expires_in);
   res.set('Referrer-Policy', 'no-referrer');
   res.redirect('/app.html#auth_token=' + token);
 }
-module.exports = { start, finish, hash };
+module.exports = { start, finish, hash, configured, createSession };

@@ -13,7 +13,7 @@ router.get('/oauth/callback', (req, res) => {
   require('../services/skoLogin').finish(req, res).catch(() => res.status(502).send('SKO sign-in could not complete. Check the app registration and storage configuration.'));
 });
 router.get('/login', (req, res) => {
-  if (require('../services/personalAI').enabled()) {
+  if (require('../services/skoLogin').configured()) {
     return require('../services/skoLogin').start(req, res).catch(() => res.status(502).send('SKO sign-in could not start. Check the app registration and storage configuration.'));
   }
   const redirectUri = req.query.redirect_uri || `${req.protocol}://${req.get('host')}/`;
@@ -136,9 +136,10 @@ router.post('/verify', async (req, res) => {
   try {
     const { status, data } = await proxyPost('/user/verify', { email, code });
     // Cache token if returned (registration verify)
-    if (data.token && data.user) {
+    if (status >= 200 && status < 300 && data.token) {
       const userInfo = normalizeUser(data.user, email);
-      cacheToken(data.token, userInfo);
+      if(require('../services/skoLogin').configured())data.token=await require('../services/skoLogin').createSession(userInfo.user);
+      else cacheToken(data.token, userInfo);
       console.log('[Auth] Cached email token for:', userInfo.user?.email || email);
     }
     res.status(status).json(data);
@@ -177,9 +178,10 @@ router.post('/email-login', async (req, res) => {
   try {
     const { status, data } = await proxyPost('/user/login', { email, password });
     // Cache the token → user mapping so /api/auth/me can find it
-    if (data.token && data.user) {
+    if (status >= 200 && status < 300 && data.token) {
       const userInfo = normalizeUser(data.user, email);
-      cacheToken(data.token, userInfo);
+      if(require('../services/skoLogin').configured())data.token=await require('../services/skoLogin').createSession(userInfo.user);
+      else cacheToken(data.token, userInfo);
       console.log('[Auth] Cached email login token for:', userInfo.user?.email || email);
     }
     res.status(status).json(data);
@@ -247,14 +249,17 @@ router.post('/change-password', async (req, res) => {
  *   { user: { email, name, picture, provider } }
  */
 function normalizeUser(gatewayUser, fallbackEmail) {
-  // Gateway may return flat { email, name } or nested { user: { email, name } }
-  const u = gatewayUser.user || gatewayUser;
+  // Only the authenticated gateway registry response proves an SMTP identity.
+  const u = gatewayUser?.user || gatewayUser;
+  const email = typeof u?.email === 'string' ? u.email.trim().toLowerCase() : '';
+  if(!email || u.emailVerified !== true || typeof fallbackEmail !== 'string' || email !== fallbackEmail.trim().toLowerCase())throw Error('The identity service did not verify this account.');
   return {
     user: {
-      email: u.email || fallbackEmail,
+      email,
       name: u.name || u.email || fallbackEmail,
       picture: u.picture || u.avatar || null,
-      provider: u.provider || 'email',
+      provider: 'email',
+      emailVerified: true,
     },
   };
 }

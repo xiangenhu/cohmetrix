@@ -122,8 +122,7 @@ const Auth = (() => {
   }
 
   function login() {
-    const appUrl = window.location.origin + '/app.html';
-    window.location.href = `/api/auth/login?redirect_uri=${encodeURIComponent(appUrl)}`;
+    window.location.href = '/landing.html?login=1';
   }
 
   /**
@@ -262,11 +261,12 @@ const Auth = (() => {
     const token = getToken();
     if (token) {
       try {
-        await fetch('/api/auth/logout', {
+        const response=await fetch('/api/auth/logout', {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` },
         });
-      } catch { /* ignore */ }
+        if(!response.ok)throw Error('Sign-out unavailable');
+      } catch { window.alert('Sign-out could not be completed. Please try again.'); return false; }
     }
     clearToken();
     currentUser = null;

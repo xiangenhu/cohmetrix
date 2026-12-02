@@ -149,10 +149,11 @@ test('AI setup binds SSO to the app user, imports credentials server-side and re
   } finally { ai.client = saved; await new Promise(resolve => server.close(resolve)); }
 });
 
-test('Google sign-in uses confidential OAuth, saves the SSO receipt and invalidates the local session on logout', async () => {
-  enable();
+test('Google sign-in uses confidential OAuth while paid AI is disabled and retains proof for later AI setup', async () => {
+  enable(); delete process.env.GENAI_ENABLED;
   const express = require('express');
   const ai = require('../src/services/personalAI');
+  assert.equal(ai.enabled(),false);assert.throws(()=>ai.settings(),/configuration/);assert.ok(ai.settings(true));
   const original = ai.client;
   const app = express(); app.use(express.json()); app.use('/api/auth', require('../src/routes/auth'));
   let state, challenge;
@@ -163,7 +164,7 @@ test('Google sign-in uses confidential OAuth, saves the SSO receipt and invalida
     }
     assert.equal(path, '/services/oauth/token');
     assert.equal(crypto.createHash('sha256').update(request.body.code_verifier).digest('base64url'), challenge);
-    return { user: { sub: 'verified-subject', email: 'google@example.org', emailVerified: true }, sso_receipt: 'synthetic-receipt' };
+    return { user: { sub: 'verified-subject', email: 'google@example.org', emailVerified: true }, sso_receipt: 'synthetic-receipt', sso_expires_in:90 };
   } });
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -175,6 +176,7 @@ test('Google sign-in uses confidential OAuth, saves the SSO receipt and invalida
     assert.equal(callback.status, 302);
     const token = new URLSearchParams(callback.headers.get('location').split('#')[1]).get('auth_token');
     assert.match(token, /^ncm_/);
+    const savedSession=await store.get('sessions',require('../src/services/skoLogin').hash(token));assert.equal(savedSession.receipt,'synthetic-receipt');assert.ok(savedSession.receiptExpiresAt>Date.now());assert.ok(savedSession.receiptExpiresAt<Date.now()+91000);
     const me = await fetch(origin + '/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
     assert.equal((await me.json()).user.email, 'google@example.org');
     const logout = await fetch(origin + '/api/auth/logout', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
@@ -205,4 +207,21 @@ test('unknown usage remains unknown in durable receipts', async () => {
   const result = await context.run({ owner: 'unknown' }, () => ai.generate('Synthetic'));
   const receipt = await store.get('unknown', 'operations/' + result.requestId);
   assert.equal(receipt.usage, null); assert.equal(receipt.state, 'uncertain');
+});
+
+test('SMTP proof creates a durable local session only for a matching verified registry identity',async()=>{
+  enable();delete process.env.GENAI_ENABLED;
+  const express=require('express'),original=global.fetch,auth=require('../src/services/auth');
+  let profile={email:'smtp@example.test',name:'SMTP User',emailVerified:true};
+  global.fetch=async(url,options)=>String(url).startsWith('https://oauth.skoonline.org/')?{status:200,ok:true,json:async()=>({token:'synthetic-registry-proof',user:profile})}:original(url,options);
+  const app=express();app.use(express.json());app.use('/api/auth',require('../src/routes/auth'));
+  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const base='http://127.0.0.1:'+server.address().port;
+  try{
+    for(const invalid of [undefined,{email:'smtp@example.test',emailVerified:false},{email:'different@example.test',emailVerified:true}]){
+      profile=invalid;const response=await original(base+'/api/auth/email-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'smtp@example.test',password:'synthetic-password'})});assert.equal(response.status,502);
+    }
+    profile={email:'smtp@example.test',emailVerified:true};const response=await original(base+'/api/auth/email-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'smtp@example.test',password:'synthetic-password'})});assert.equal(response.status,200);
+    const {token}=await response.json();assert.match(token,/^ncm_/);assert.equal((await auth.verifyToken(token)).user.email,'smtp@example.test');
+    await original(base+'/api/auth/logout',{method:'DELETE',headers:{Authorization:'Bearer '+token}});assert.equal(await auth.verifyToken(token),null);
+  }finally{global.fetch=original;await new Promise(resolve=>server.close(resolve))}
 });
