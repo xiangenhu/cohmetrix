@@ -15,6 +15,7 @@ const Admin = (() => {
   }
 
   function showAdminButton() {
+    if (document.getElementById('studio-header-host')) { document.dispatchEvent(new Event('ncm:navigationchange')); return; }
     const userBar = document.getElementById('user-bar');
     if (!userBar) return;
     // Only add once

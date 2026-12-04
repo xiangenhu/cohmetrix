@@ -442,13 +442,7 @@
 <body>
 
 <!-- NAV -->
-<nav class="nav">
-  <div class="nav-logo">Neo<span>CohMetrix</span></div>
-  <div style="display:flex;align-items:center;gap:12px">
-    <div class="topbar-right"></div>
-    <button class="nav-cta" onclick="openLogin()" data-i18n="61e8d44ad423a4a0">Get started</button>
-  </div>
-</nav>
+<div id="studio-header-host" data-studio-header-host data-studio-header-reserve></div>
 
 <!-- HERO -->
 <div class="hero">
@@ -524,7 +518,7 @@
 
 <!-- DISCOURSE MODEL -->
 <div class="disc-bg">
-<section class="fi">
+<section class="fi" id="s-framework">
   <div class="label" data-i18n="e428a3cc16dd9da3">The science</div>
   <h2 data-i18n="10c028a013371088">Five levels of discourse comprehension</h2>
   <p data-i18n="ccf7d25819c6f23b">Readers don't just decode words — they build mental models. Each discourse level captures a different layer of that process.</p>
@@ -664,10 +658,11 @@
 <div id="studio-footer-host"></div>
 
 <script src="/js/bug-reporter.js"></script>
+<script src="/js/auth.js"></script>
 <script src="/js/i18n-config.js"></script>
 <script src="/js/i18n-utils.js"></script>
 <script src="/js/i18n-engine.js"></script>
-<script src="/js/i18n-selector.js"></script>
+
 <script src="/js/i18n-help-bridge.js"></script>
 <script src="/contextual-help.js?v=1"></script>
 <script>
@@ -920,5 +915,6 @@ if (typeof I18nSelector !== 'undefined') {
 </script>
 <script type="module" src="/js/studio-login.mjs"></script>
 <script type="module" src="/js/studio-mount.js"></script>
+<script type="module" src="/js/studio-header.mjs"></script>
 </body>
 </html>

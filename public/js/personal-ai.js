@@ -10,21 +10,11 @@ export async function mount() {
   const existingStyle = document.querySelector('link[data-sko-studio-css]');
   if (existingStyle && existingStyle.href !== styleUrl) throw Error('Unexpected Studio stylesheet release.');
   if (!existingStyle) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = styleUrl; link.dataset.skoStudioCss = 'true'; document.head.appendChild(link); }
-  let host = document.getElementById('personal-ai-launcher');
-  if (!host) {
-    host = document.createElement('span'); host.id = 'personal-ai-launcher';
-    document.getElementById('user-bar').prepend(host);
-  }
-  const fallback = document.createElement('button');
-  fallback.textContent = 'Your AI'; fallback.type = 'button';
-  fallback.onclick = () => { fallback.textContent = 'AI settings unavailable — reload to try again'; };
-  host.replaceChildren(fallback);
-  let shared;
-  try { shared = await import('https://oauth.skoonline.org/sdk/studio.js'); }
-  catch { fallback.textContent = 'Your AI — settings unavailable'; return; }
-  if (typeof shared.mountAccountLauncher !== 'function' || typeof shared.openGenAISetup !== 'function') {
-    fallback.textContent = 'Your AI — settings unavailable'; return;
-  }
+  if (config.personalAIEnabled !== true) throw Error('Personal AI is disabled by the administrator.');
+  let host = document.getElementById('personal-ai-panel-host');
+  if (!host) { host = document.createElement('div'); host.id = 'personal-ai-panel-host'; document.body.appendChild(host); }
+  const shared = await import('https://oauth.skoonline.org/sdk/studio.js');
+  if (typeof shared.mountAccountLauncher !== 'function' || typeof shared.openGenAISetup !== 'function') throw Error('AI settings unavailable.');
   const { mountAccountLauncher, openGenAISetup } = shared;
   host.replaceChildren();
   async function request(path, method = 'GET') {
@@ -35,6 +25,7 @@ export async function mount() {
   }
   launcher = mountAccountLauncher(host, {
     capacityOnly: true,
+    launcher: false,
     genai: {
       capabilities: ['text'],
       load: () => request('status'),
@@ -46,4 +37,5 @@ export async function mount() {
       select: async () => { throw Error('Use Connect / Manage AI to select or refresh your provider and model.'); },
     },
   });
+  return launcher;
 }

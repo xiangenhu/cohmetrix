@@ -27,6 +27,9 @@ app.use((req, res, next) => {
 // Static files — `extensions: ['html']` resolves extensionless requests
 // (e.g. /teasers/about, /factsheet) to their .html file instead of falling
 // through to the SPA catch-all (which would force an auth redirect).
+app.get(['/', '/index.html'], (_req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'app.html'));
+});
 app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
 // ─── Public routes (no auth) ─────────────────────────────────────────────────

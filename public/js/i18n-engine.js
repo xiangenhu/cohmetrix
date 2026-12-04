@@ -11,6 +11,7 @@
  */
 const I18nEngine = (() => {
   let currentLang = 'en';
+  const originalNodes = new WeakMap();
   let currentMode = 'auto';
   let translationCache = new Map(); // hash -> translated text
   let dirtyBuffer = new Map();      // hash -> { text, translation, lang }
@@ -74,6 +75,8 @@ const I18nEngine = (() => {
   async function translateElement(el) {
     const hash = el.getAttribute('data-i18n');
     if (!hash) return;
+    const requestedLanguage = currentLang;
+    if (!originalNodes.has(el)) originalNodes.set(el, Array.from(el.childNodes));
 
     // Store original text if not already saved
     if (!el.getAttribute('data-i18n-original')) {
@@ -111,6 +114,7 @@ const I18nEngine = (() => {
 
         if (data && data.translation) {
           translationCache.set(hash, data.translation);
+          if (requestedLanguage !== currentLang) return;
           applyTranslation(el, data.translation);
 
           // Add to dirty buffer for batch save
@@ -252,14 +256,13 @@ const I18nEngine = (() => {
     I18nConfig.setLanguage(newLang);
 
     // Restore all elements to original text
-    const registry = I18nUtils.getRegistry();
-    registry.forEach(({ element }) => {
+    document.querySelectorAll('[data-i18n-original]').forEach(element => {
+      const nodes = originalNodes.get(element);
       const original = element.getAttribute('data-i18n-original');
-      if (original) {
-        element.textContent = original;
-        element.classList.remove('i18n-translated');
-        element.removeAttribute('data-i18n-state');
-      }
+      if (nodes) element.replaceChildren(...nodes);
+      else if (original != null) element.textContent = original;
+      element.classList.remove('i18n-translated');
+      element.removeAttribute('data-i18n-state');
     });
 
     if (newLang === 'en') {
@@ -271,6 +274,7 @@ const I18nEngine = (() => {
     await preloadTranslations(newLang);
     I18nUtils.refreshRegistry();
     initMode(currentMode);
+    observeDOM();
   }
 
   /**
@@ -414,5 +418,5 @@ const I18nEngine = (() => {
     });
   }
 
-  return { init, switchLanguage, switchMode, translateElement };
+  return { init, switchLanguage, switchMode, translateElement, translateSource: source => translationCache.get(I18nUtils.hash(source)) || source };
 })();

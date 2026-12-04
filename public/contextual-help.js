@@ -291,7 +291,7 @@
 
   // ─── DOM context extraction ─────────────────────────────────────────────
   function isOurUI(el) {
-    return !!(el && el.closest && el.closest('#cx-help-card, #cx-help-chip, #cx-help-fb-overlay'));
+    return !!(el && el.closest && el.closest('#cx-help-card, #cx-help-chip, #cx-help-fb-overlay, [data-studio-header-host], #studio-footer-host'));
   }
   function isTypingTarget(el) {
     if (!el || !el.tagName) return false;
@@ -746,6 +746,11 @@
     if (!card) return;
     if (card.classList.contains('maximized')) return;
     const vw = window.innerWidth, vh = window.innerHeight;
+    if (vw <= 520) {
+      card.style.left = '8px'; card.style.right = '8px';
+      card.style.top = 'auto'; card.style.bottom = '70px';
+      return;
+    }
     const W = card.offsetWidth || 380, H = card.offsetHeight || 320, margin = 16;
     let left, top;
     if (x == null || y == null) { left = vw - W - margin; top = vh - H - margin; }
@@ -834,6 +839,7 @@
     if (!state.card) return;
     stopSpeakAudio();
     state.card.classList.remove('open');
+    document.dispatchEvent(new Event('ncm:helpclosed'));
     state.cooldownUntil = Date.now() + COOLDOWN_AFTER_DISMISS_MS;
   }
 
@@ -985,6 +991,8 @@
   let lastShiftDownAt = 0;
   let shiftSequenceBroken = false;
   function onKey(e) {
+    if (e.isComposing) return;
+    if (document.getElementById('studio-header-host') && e.key !== 'Escape') return;
     if (e.key === 'Escape' && isCardOpen()) closeCard();
     if (e.key === 'Shift' && !e.repeat) {
       const now = Date.now();
@@ -1007,7 +1015,7 @@
   // ─── Boot ───────────────────────────────────────────────────────────────
   function boot() {
     injectStyles();
-    buildChip();
+    if (!document.getElementById('studio-header-host')) buildChip();
     window.addEventListener('i18n:languagechange', () => {
       stopSpeakAudio();
       if (state.chip && window.I18n && I18n.applyTo) I18n.applyTo(state.chip);
@@ -1022,6 +1030,16 @@
     fetchConfig();
     window.contextualHelp = {
       open: () => openCardAt(null, { manual: true }),
+      openStudio: (context) => {
+        buildCard();
+        state.lastElementSnippet = '';
+        state.lastNearestHeading = 'NeoCohMetrix';
+        state.lastViewName = String(context.pageKey || 'workspace') + ' · ' + String(context.role || 'public');
+        state.lastLocationKey = 'view:' + String(context.pageKey || 'workspace');
+        state.history = []; state.loading = false;
+        renderContextChip(); renderMessages(); positionCardNear(null, null);
+        requestAnimationFrame(() => { state.card.classList.add('open'); state.card.querySelector('#cxh-input')?.focus({preventScroll:true}); });
+      },
       openAt: (x, y) => openCardAt({ target: document.elementFromPoint(x, y) || document.body, clientX: x, clientY: y }, { autoFirst: true }),
       close: closeCard,
       state: () => ({ ...state, card: !!state.card, chip: !!state.chip }),
