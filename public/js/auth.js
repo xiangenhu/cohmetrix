@@ -94,19 +94,7 @@ const Auth = (() => {
     document.getElementById('s-login').style.display = 'none';
     document.getElementById('app-content').style.display = 'flex';
 
-    // Show user info in topbar
-    const userBar = document.getElementById('user-bar');
-    if (currentUser && currentUser.user) {
-      const u = currentUser.user;
-      userBar.style.display = 'flex';
-      userBar.innerHTML = `
-        ${u.picture ? `<img class="user-avatar" src="${u.picture}" alt="">` : ''}
-        <span class="user-name">${u.name || u.email}</span>
-        <button class="logout-btn" id="logout-btn" data-i18n="d0527e4b3d658351">Logout</button>`;
-      document.getElementById('logout-btn').addEventListener('click', logout);
-    }
-
-    import('/js/personal-ai.js').then(module => module.mount()).catch(() => { console.error('AI settings could not load.'); });
+    document.dispatchEvent(new Event('ncm:authchange'));
 
     // Init app modules
     App.init();
@@ -270,6 +258,7 @@ const Auth = (() => {
     }
     clearToken();
     currentUser = null;
+    document.dispatchEvent(new Event('ncm:authchange'));
     showLogin();
   }
 
@@ -315,11 +304,18 @@ const Auth = (() => {
     return resp;
   }
 
+  async function refreshIdentity() {
+    const token = getToken();
+    currentUser = token ? await verifyToken(token) : null;
+    document.dispatchEvent(new Event('ncm:authchange'));
+    return currentUser;
+  }
+
   function getUser() { return currentUser; }
   function isAuthenticated() { return !!getToken() && !!currentUser; }
 
   return {
-    init, login, logout, getHeaders, apiFetch, getUser, isAuthenticated, getToken,
+    init, login, logout, refreshIdentity, getHeaders, apiFetch, getUser, isAuthenticated, getToken,
     // SMTP auth methods
     emailLogin, register, verifyEmail, resendCode,
     forgotPassword, verifyResetCode, resetPassword, changePassword,

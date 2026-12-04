@@ -77,6 +77,7 @@ router.delete('/logout', async (req, res) => {
  */
 router.get('/config', (req, res) => {
   res.json({
+    personalAIEnabled: require('../services/personalAI').enabled(),
     gatewayUrl: GATEWAY,
     genaiOrigin: process.env.GENAI_ORIGIN || GATEWAY,
     provider: PROVIDER,

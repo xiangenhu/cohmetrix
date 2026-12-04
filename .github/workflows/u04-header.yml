@@ -1,0 +1,30 @@
+name: U04 native header integration
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  header:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm install --prefix "$RUNNER_TEMP/u04-native" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+      - name: Native application and actual canonical SDK
+        env:
+          STUDIO_BROWSER_DRIVER: ${{ runner.temp }}/u04-native/node_modules/playwright-core/index.mjs
+        run: node test/u04-header-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: neocohmetrix-u04-native-header
+          path: artifacts/studio-header/
