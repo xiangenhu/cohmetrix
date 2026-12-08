@@ -81,8 +81,19 @@ try{
   await page.waitForFunction(()=>[...document.querySelectorAll('[data-studio-header-host]')].some(host=>[...host.shadowRoot.querySelectorAll('[data-studio-focus="Profile & AI"]')].some(button=>!button.hasAttribute('aria-haspopup')&&!button.disabled)));
   if(!await profile.isVisible())await header.locator('.studio-profile > button').click();
   await profile.click();const dialog=page.getByRole('dialog');await dialog.waitFor();
-  await dialog.getByText('AI configurations',{exact:true}).waitFor();assert.equal(await dialog.locator('[data-capability="speech"]').count(),0);
+  // The central panel now uses capacity-first labels. Assert usable controls
+  // and the app's supported capability instead of an obsolete heading.
+  const mine=dialog.getByRole('button',{name:'My AI Capacities',exact:true});
+  await mine.waitFor();assert(await mine.isEnabled());
+  const forApp=dialog.getByRole('button',{name:'My AI Capacities for this APP',exact:true});
+  assert.equal(await forApp.getAttribute('aria-pressed'),'true');
+  const capacity=dialog.getByRole('combobox',{name:'Add AI Capacity',exact:true});
+  assert(await capacity.isEnabled());
+  assert.deepEqual(await capacity.locator('option').evaluateAll(options=>options.map(o=>o.value)),['text']);
+  assert.equal(await capacity.inputValue(),'text');
+  assert.equal(await dialog.locator('[data-capability="speech"]').count(),0);
   await dialog.getByRole('button',{name:'Close',exact:true}).click();assert(await header.locator('.studio-profile > button').evaluate(el=>el===el.getRootNode().activeElement));
   await context.close();console.log('Existing central text-only Profile & AI panel open/close/focus PASS');
 }finally{server.kill('SIGTERM');await browser.close();await writeFile('artifacts/studio-header/results.json',JSON.stringify(rows,null,2));}
 assert(rows.every(row=>row.status==='PASS'),'Native app checks failed');
+
