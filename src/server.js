@@ -24,6 +24,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// Only these public, self-contained pages may be framed by third-party apps.
+app.get(['/factsheet.html', '/teasers/about.html'], (req, res) => {
+  res.removeHeader('X-Frame-Options');
+  res.setHeader('Content-Security-Policy', 'frame-ancestors *');
+  res.sendFile(path.join(__dirname, '..', 'public', req.path));
+});
+
 // Static files — `extensions: ['html']` resolves extensionless requests
 // (e.g. /teasers/about, /factsheet) to their .html file instead of falling
 // through to the SPA catch-all (which would force an auth redirect).
@@ -262,3 +269,4 @@ process.on('SIGTERM', async () => {
 });
 
 module.exports = app;
+
