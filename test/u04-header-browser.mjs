@@ -21,6 +21,10 @@ async function fixture(context,{signedIn=true,isAdmin=false,personalAIEnabled=fa
     requests.push({path:url.pathname,method:route.request().method(),body:route.request().postData()});
     let data={},status=200;
     if(url.pathname==='/api/auth/config')data={gatewayUrl:'https://oauth.skoonline.org',genaiOrigin:'https://oauth.skoonline.org',personalAIEnabled};
+    else if(url.pathname==='/api/studio/config')data={configured:true,origin:'https://oauth.skoonline.org'};
+    else if(url.pathname==='/api/studio/account')data={configured:true,message:'Fixture learner',details:['learner@example.com']};
+    else if(url.pathname==='/api/studio/ai/settings')data={configured:true,linked:false,providers:[],defaults:{}};
+    else if(url.pathname==='/api/studio/smtp')data={configured:true,message:'Mocked SMTP configuration; no mail sent'};
     else if(url.pathname==='/api/ai/status')data={configured:true,linked:false,providers:[],selectedProviderId:null};
     else if(url.pathname==='/api/auth/me'){status=signedIn?200:401;data={authenticated:signedIn,user:{email:'learner@example.com',name:'Fixture learner',provider:'email'},isAdmin};}
     else if(url.pathname==='/api/i18n/languages')data={languages:[{code:'zh',name:'中文'},{code:'ar',name:'العربية'}]};
@@ -75,25 +79,23 @@ try{
       rows.push(row);console.log(JSON.stringify(row));await context.close();
     }
   }
-  const context=await browser.newContext({viewport:{width:390,height:900}});await fixture(context,{personalAIEnabled:true});const page=await context.newPage();
+  const context=await browser.newContext({viewport:{width:390,height:900}});await fixture(context,{personalAIEnabled:false});const page=await context.newPage();
   await page.goto(origin+'/app.html');const header=page.locator('header[data-studio-header="u04"]');await header.waitFor();
   await header.locator('.studio-profile > button').click();const profile=header.getByRole('button',{name:'Profile & AI',exact:true}).last();
   await page.waitForFunction(()=>[...document.querySelectorAll('[data-studio-header-host]')].some(host=>[...host.shadowRoot.querySelectorAll('[data-studio-focus="Profile & AI"]')].some(button=>!button.hasAttribute('aria-haspopup')&&!button.disabled)));
   if(!await profile.isVisible())await header.locator('.studio-profile > button').click();
-  await profile.click();const dialog=page.getByRole('dialog');await dialog.waitFor();
+  await profile.click();const dialog=page.getByRole('dialog',{name:'Profile and AI settings',exact:true});await dialog.waitFor();
   // The central panel now uses capacity-first labels. Assert usable controls
   // and the app's supported capability instead of an obsolete heading.
   const mine=dialog.getByRole('button',{name:'My AI Capacities',exact:true});
   await mine.waitFor();assert(await mine.isEnabled());
   const forApp=dialog.getByRole('button',{name:'My AI Capacities for this APP',exact:true});
   assert.equal(await forApp.getAttribute('aria-pressed'),'true');
-  const capacity=dialog.getByRole('combobox',{name:'Add AI Capacity',exact:true});
-  assert(await capacity.isEnabled());
-  assert.deepEqual(await capacity.locator('option').evaluateAll(options=>options.map(o=>o.value)),['text']);
-  assert.equal(await capacity.inputValue(),'text');
+  await dialog.locator('fieldset[data-capability="text"]').waitFor({timeout:5000});
+  assert.equal(await dialog.locator('fieldset[data-capability]').count(),1);
   assert.equal(await dialog.locator('[data-capability="speech"]').count(),0);
   await dialog.getByRole('button',{name:'Close',exact:true}).click();assert(await header.locator('.studio-profile > button').evaluate(el=>el===el.getRootNode().activeElement));
-  await context.close();console.log('Existing central text-only Profile & AI panel open/close/focus PASS');
+  await context.close();console.log('Independent central text-only Profile & AI panel loads while legacy flag is false; open/close/focus PASS');
 }finally{server.kill('SIGTERM');await browser.close();await writeFile('artifacts/studio-header/results.json',JSON.stringify(rows,null,2));}
 assert(rows.every(row=>row.status==='PASS'),'Native app checks failed');
 
