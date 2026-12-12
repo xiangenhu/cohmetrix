@@ -44,7 +44,7 @@ function createStudioAI({ config, read, mutate, fetchImpl = fetch, now = Date.no
     await mutate(key('pending', state), old => { if (old) throw fault('Start setup again.'); return { kind: 'identity', owner, email: email.trim().toLowerCase(), session: hash(session), expires: now() + 600000, used: false, sealed: seal(state, verifier) }; });
     const result = await request('/services/oauth/start', { body: { state, redirect_uri: config.identityCallback, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', login_method: 'email', expected_email: email.trim().toLowerCase() } });
     const url = new URL(result.url);
-    if (url.origin !== config.origin || !['/genai/auth/email', '/genai/auth/login'].includes(url.pathname)) throw fault('Invalid Studio sign-in destination.', 502);
+    if (url.origin !== config.origin || url.username || url.password || url.hash || !['/genai/auth/email', '/genai/auth/login', '/genai/services/oauth/authorize'].includes(url.pathname)) throw fault('Invalid Studio sign-in destination.', 502);
     return { state, url: url.href };
   }
   async function inspectIdentity(identity) {
@@ -56,7 +56,7 @@ function createStudioAI({ config, read, mutate, fetchImpl = fetch, now = Date.no
     const transaction = await consume('identity', owner, session, state, proof, code);
     const result = await request('/services/oauth/token', { body: { code, redirect_uri: config.identityCallback, code_verifier: transaction.verifier } });
     const user = result.user, normalized = email.trim().toLowerCase(), seconds = Number(result.sso_expires_in), studioSeconds = Number(result.studio_expires_in);
-    if (!user || user.emailVerified !== true || !['email','google'].includes(user.provider) || typeof user.email !== 'string' || user.email.trim().toLowerCase() !== transaction.email || transaction.email !== normalized || typeof user.sub !== 'string' || !user.sub || user.sub.length > 512 || typeof result.sso_receipt !== 'string' || !result.sso_receipt || !Number.isFinite(seconds) || seconds <= 0 || seconds > 604800 || !/^[A-Za-z0-9_-]{43}$/.test(result.studio_session || '') || !Number.isFinite(studioSeconds) || studioSeconds <= 0 || studioSeconds > 43200) throw fault('Studio sign-in must match your verified NeoCohMetrix email.', 403);
+    if (!user || user.emailVerified !== true || user.provider !== 'email' || typeof user.email !== 'string' || user.email.trim().toLowerCase() !== transaction.email || transaction.email !== normalized || typeof user.sub !== 'string' || !user.sub || user.sub.length > 512 || typeof result.sso_receipt !== 'string' || !result.sso_receipt || !Number.isFinite(seconds) || seconds <= 0 || seconds > 604800 || !/^[A-Za-z0-9_-]{43}$/.test(result.studio_session || '') || !Number.isFinite(studioSeconds) || studioSeconds <= 0 || studioSeconds > 43200) throw fault('Studio sign-in must match your verified NeoCohMetrix email.', 403);
     const identity = { owner, email: normalized, subject: user.sub, receipt: result.sso_receipt, handle: result.studio_session, expires: now() + Math.min(seconds, studioSeconds) * 1000 };
     await inspectIdentity(identity);
     await mutate(key('owners', owner), old => {

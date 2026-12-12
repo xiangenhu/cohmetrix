@@ -1,14 +1,14 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),express=require('express');
 const {createStudio}=require('../src/services/studioCore'),{fromEnvironment}=require('../src/services/studioAI');
-async function fixture(t,{identity={},guestFailure=false,configChange={}}={}){
+async function fixture(t,{identity={},guestFailure=false,configChange={},identityStartPath='/genai/auth/email',identityStartUrl=null}={}){
  const files=new Map(),calls=[],jar=new Map();let revoked=false,impersonated=false;
  const config={...fromEnvironment({PROXY_CLIENT_ID:'aiwizard-test',PROXY_CLIENT_SECRET:'synthetic-secret',GENAI_TOKEN_ENCRYPTION_KEY:'12'.repeat(32)}),...configChange};
  const bucket={file(name,options={}){return {name,async getMetadata(){const item=files.get(name);if(!item)throw Object.assign(Error('missing'),{code:404});return [{generation:String(item.generation)}];},async download(){const item=files.get(name);if(!item)throw Object.assign(Error('missing'),{code:404});const gen=options.generation?Number(options.generation):item.generation;return [Buffer.from(item.versions.get(gen))];},async save(body,settings){const old=files.get(name),generation=old?.generation||0;if(settings.preconditionOpts.ifGenerationMatch!==generation)throw Object.assign(Error('race'),{code:412});const next={generation:generation+1,versions:new Map(old?.versions||[])};next.versions.set(next.generation,body);files.set(name,next);}};}};
  let document={schemaVersion:'2.0.0',revision:1,scope:{kind:'application',appId:config.clientId},connections:[{id:'text1',capability:'text',source:'hosted',label:'Chat 1',provider:'synthetic',model:'mock1'},{id:'text2',capability:'text',source:'personal',label:'Chat 2',provider:'synthetic',model:'mock2'},{id:'speech1',capability:'speech',source:'hosted',label:'Voice',provider:'synthetic',model:'mock-voice'}],capacities:{text:{connectionIds:['text1'],defaultConnectionId:'text1',fallbackConnectionIds:[],fallbackMode:'manual'},speech:{connectionIds:[],defaultConnectionId:'',fallbackConnectionIds:[],fallbackMode:'manual'}}};
  const fetchImpl=async(url,init)=>{
   calls.push({url,...init});let result;
-  if(url.endsWith('/services/oauth/start'))result={url:config.origin+'/genai/auth/email?client_ticket=synthetic'};
+  if(url.endsWith('/services/oauth/start'))result={url:identityStartUrl||config.origin+identityStartPath+'?client_ticket=synthetic'};
   else if(url.endsWith('/services/oauth/token'))result={user:{provider:'email',email:'owner@example.org',emailVerified:true,sub:'central-subject',name:'Owner',role:'admin',...identity},sso_receipt:'synthetic-receipt',sso_expires_in:3600,studio_session:'s'.repeat(43),studio_expires_in:3600};
   else if(url.endsWith('/services/oauth/introspect'))result={active:true,iss:config.origin,aud:config.clientId,sub:'central-subject',exp:Date.now()/1000+3600};
   else if(url.endsWith('/services/oauth/revoke'))result={ok:true};
@@ -59,4 +59,9 @@ test('central failure and invalid native credentials cannot use another funding 
 });
 test('SMTP status and explicit self-check remain server-owned and same-account',async t=>{
  const f=await fixture(t);assert.equal((await f.call('/api/studio/smtp',{token:null})).response.status,401);assert.equal((await f.call('/api/studio/smtp')).value.deliveryVerified,false);assert.equal((await f.call('/api/studio/smtp/self-test',{method:'POST',body:{confirm:false}})).response.status,400);assert.equal((await f.call('/api/studio/smtp/self-test',{method:'POST',body:{confirm:true,requestId:'synthetic',to:'other@example.org'}})).value.success,true);assert.equal(JSON.parse(f.calls.find(call=>call.url.endsWith('/services/smtp/send')).body).to,'owner@example.org');
+});
+
+test('same-account identity renewal accepts the exact canonical authenticated continuation and rejects unrelated origins/paths',async t=>{
+ const f=await fixture(t,{identityStartPath:'/genai/services/oauth/authorize'});const connected=await f.call('/api/studio/ai/connect',{method:'POST',body:{capability:'text'}});assert.equal(connected.response.status,200);assert.equal(new URL(connected.value.loginUrl).pathname,'/genai/services/oauth/authorize');
+ for(const identityStartUrl of ['https://oauth.skoonline.org/user/me','https://unrelated.example/genai/services/oauth/authorize','https://userinfo@oauth.skoonline.org/genai/services/oauth/authorize']){const bad=await fixture(t,{identityStartUrl});assert.equal((await bad.call('/api/studio/ai/connect',{method:'POST',body:{capability:'text'}})).response.status,502);}
 });
