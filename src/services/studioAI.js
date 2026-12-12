@@ -148,11 +148,32 @@ function createStudioAI({ config, read, mutate, fetchImpl = fetch, now = Date.no
     return settings(owner);
   }
   async function hasGrant(owner) { return config.configured && !!(await read(key('grants',owner)))?.sealed; }
-  async function executeText(owner,messages,maxTokens) {
-    const current=await settings(owner);if(!current.linked)return null;
-    if(!current.defaults.text)throw fault('Choose Chat in Profile & AI.',409);
-    return request('/v1/chat/completions',{token:await access(owner),body:{connection:current.defaults.text,messages,...(maxTokens?{maxTokens}:{}),requestId:crypto.randomUUID()}});
+  async function dispatch(owner, kind, payload) {
+    if (!capabilities.includes(kind)) throw fault('Unsupported app AI capacity.', 400);
+    const current = await settings(owner);
+    if (!current.linked) return null;
+    const connection = current.defaults[kind];
+    if (!connection) throw fault('Choose this AI capacity in Profile & AI.', 409);
+    const requestId = new Date(now()).toISOString().slice(0, 7) + '_' + crypto.randomUUID();
+    // Persist the operation ID before any provider dispatch. Store metadata only.
+    await mutate(key('operations', owner), old => {
+      const operations = (old?.operations || []).filter(o => !['completed','rejected'].includes(o.state)).concat((old?.operations || []).filter(o => ['completed','rejected'].includes(o.state)).slice(-25));
+      if (operations.length >= 1000) throw fault('AI operations need reconciliation before continuing.', 429);
+      return { operations: [...operations, { requestId, capability: kind, state: 'pending', startedAt: new Date(now()).toISOString() }] };
+    });
+    let result;
+    try {
+      result = await request(kind === 'text' ? '/v1/chat/completions' : '/v1/execute', {
+        token: await access(owner), body: { ...payload, ...(kind === 'text' ? {} : {capability: kind}), connection, requestId }
+      });
+    } catch (error) {
+      try { await mutate(key('operations', owner), old => ({ ...old, operations: old.operations.map(o => o.requestId === requestId ? {...o,state:'uncertain'} : o) })); } catch {}
+      error.requestId = requestId; throw error;
+    }
+    await mutate(key('operations', owner), old => ({ ...old, operations: old.operations.map(o => o.requestId === requestId ? {...o,state:result.state || 'completed'} : o) }));
+    return result;
   }
+  const executeText=(owner,messages,maxTokens)=>dispatch(owner,'text',{messages,...(maxTokens===undefined?{}:{maxTokens})});
   async function disconnect(owner) { await mutate(key('grants', owner), current => ({ disconnected: true, revision: (current?.revision || 0) + 1 })); }
   return { beginIdentity, finishIdentity, begin, finish, settings, save, disconnect, executeText, hasGrant, proxy:request };
 }

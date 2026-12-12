@@ -7,7 +7,7 @@ function createStudio({storage,authService,config=fromEnvironment(),fetchImpl=fe
  const context=new AsyncLocalStorage(),cookie={httpOnly:true,secure:true,sameSite:'lax',path:'/'};
  const names={session:'__Host-ncm-studio',identity:'__Host-ncm-studio-proof',ai:'__Host-ncm-ai-proof',guest:'__Host-ncm-guest'};
  const cookies=req=>Object.fromEntries(String(req.headers.cookie||'').split(';').map(item=>{const i=item.indexOf('=');return i<0?[]:[item.slice(0,i).trim(),item.slice(i+1).trim()];}).filter(x=>x.length===2));
- const path=key=>{if(!/^(pending|grants|identities|owners|bindings)\/[a-f0-9]{64}$/.test(key))throw fault('Invalid Studio storage key.');return 'studio/v1/'+key+'.json';};
+ const path=key=>{if(!/^(pending|grants|identities|owners|bindings|operations)\/[a-f0-9]{64}$/.test(key))throw fault('Invalid Studio storage key.');return 'studio/v1/'+key+'.json';};
  const read=async key=>(await storage._readVersioned(path(key))).data;
  async function mutate(key,change){for(let attempt=0;attempt<5;attempt++){const current=await storage._readVersioned(path(key)),next=await change(current.data);try{await storage.bucket.file(path(key)).save(JSON.stringify(next),{resumable:false,contentType:'application/json',metadata:{cacheControl:'private, no-store'},preconditionOpts:{ifGenerationMatch:current.generation}});return next;}catch(error){if(error.code!==412||attempt===4)throw error;}}throw fault('Concurrent Studio update.',409);}
  const ai=createStudioAI({config,read,mutate,fetchImpl}),bindings=createBindings({key:config.encryptionKey,read,mutate});

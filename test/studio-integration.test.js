@@ -15,7 +15,7 @@ async function fixture(t,{identity={},guestFailure=false,configChange={}}={}){
   else if(url.endsWith('/services/sso/start'))result={ticket:'synthetic-handoff'};
   else if(url.endsWith('/oauth/token'))result={access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600};
   else if(url.endsWith('/v2/capacities')){if(init.method==='PUT')document={...JSON.parse(init.body),revision:document.revision+1};result=document;}
-  else if(url.endsWith('/v1/chat/completions'))result={content:'selected response'};
+  else if(url.endsWith('/v1/chat/completions')){const operation=JSON.parse(init.body);assert.match(operation.requestId,/^\d{4}-\d{2}_[a-zA-Z0-9_-]{16,80}$/);assert([...files].some(([name,item])=>name.includes('/operations/')&&JSON.parse(item.versions.get(item.generation)).operations.some(o=>o.requestId===operation.requestId&&o.state==='pending')),'durable request ID must precede central dispatch');result={content:'selected response',state:'completed'};}
   else if(url.endsWith('/services/guest/status'))result={available:true,capabilities:{text:{available:true}},allowance:{limit:200000,used:0,remaining:200000,resets:false}};
   else if(url.endsWith('/services/guest/execute')){if(guestFailure)return {ok:false,status:503,json:async()=>({})};result={content:'guest response',...(JSON.parse(init.body).capability==='speech'?{output:{audio:Buffer.from('synthetic audio').toString('base64'),format:'mp3'}}:{}),allowance:{limit:200000,used:10,remaining:199990,resets:false}};}
   else if(url.endsWith('/services/smtp/send'))result={success:true};
