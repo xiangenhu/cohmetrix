@@ -164,7 +164,7 @@ test('Google sign-in uses confidential OAuth while paid AI is disabled and retai
     }
     assert.equal(path, '/services/oauth/token');
     assert.equal(crypto.createHash('sha256').update(request.body.code_verifier).digest('base64url'), challenge);
-    return { user: { sub: 'verified-subject', email: 'google@example.org', emailVerified: true }, sso_receipt: 'synthetic-receipt', sso_expires_in:90 };
+    return { user: { sub: 'verified-subject', provider: 'google', email: 'google@example.org', emailVerified: true }, sso_receipt: 'synthetic-receipt', sso_expires_in:90 };
   } });
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -209,19 +209,14 @@ test('unknown usage remains unknown in durable receipts', async () => {
   assert.equal(receipt.usage, null); assert.equal(receipt.state, 'uncertain');
 });
 
-test('SMTP proof creates a durable local session only for a matching verified registry identity',async()=>{
+test('registered clients refuse legacy native password forwarding and expose the normal central email entry',async()=>{
   enable();delete process.env.GENAI_ENABLED;
-  const express=require('express'),original=global.fetch,auth=require('../src/services/auth');
-  let profile={email:'smtp@example.test',name:'SMTP User',emailVerified:true};
-  global.fetch=async(url,options)=>String(url).startsWith('https://oauth.skoonline.org/')?{status:200,ok:true,json:async()=>({token:'synthetic-registry-proof',user:profile})}:original(url,options);
+  const express=require('express'),original=global.fetch;let calls=0;
+  global.fetch=async()=>{calls++;throw Error('must not forward credentials')};
   const app=express();app.use(express.json());app.use('/api/auth',require('../src/routes/auth'));
   const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const base='http://127.0.0.1:'+server.address().port;
   try{
-    for(const invalid of [undefined,{email:'smtp@example.test',emailVerified:false},{email:'different@example.test',emailVerified:true}]){
-      profile=invalid;const response=await original(base+'/api/auth/email-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'smtp@example.test',password:'synthetic-password'})});assert.equal(response.status,502);
-    }
-    profile={email:'smtp@example.test',emailVerified:true};const response=await original(base+'/api/auth/email-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'smtp@example.test',password:'synthetic-password'})});assert.equal(response.status,200);
-    const {token}=await response.json();assert.match(token,/^ncm_/);assert.equal((await auth.verifyToken(token)).user.email,'smtp@example.test');
-    await original(base+'/api/auth/logout',{method:'DELETE',headers:{Authorization:'Bearer '+token}});assert.equal(await auth.verifyToken(token),null);
+    const response=await original(base+'/api/auth/email-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'smtp@example.test',password:'synthetic-password'})});assert.equal(response.status,409);assert.equal((await response.json()).loginUrl,'/api/auth/login?method=email');assert.equal(calls,0);
+    const config=await original(base+'/api/auth/config');assert.equal((await config.json()).centralEmailEnabled,true);
   }finally{global.fetch=original;await new Promise(resolve=>server.close(resolve))}
 });

@@ -79,6 +79,7 @@ router.delete('/logout', async (req, res) => {
 router.get('/config', (req, res) => {
   res.json({
     personalAIEnabled: require('../services/personalAI').enabled(),
+    centralEmailEnabled: require('../services/skoLogin').configured(),
     gatewayUrl: GATEWAY,
     genaiOrigin: process.env.GENAI_ORIGIN || GATEWAY,
     provider: PROVIDER,
@@ -174,6 +175,7 @@ router.post('/resend-code', async (req, res) => {
  * Caches the returned token→user mapping so verifyToken works.
  */
 router.post('/email-login', async (req, res) => {
+  if (require('../services/skoLogin').configured()) return res.status(409).json({error:'Continue with central email sign-in.',loginUrl:'/api/auth/login?method=email'});
   const { email, password } = req.body;
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required.' });

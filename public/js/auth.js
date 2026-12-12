@@ -117,6 +117,10 @@ const Auth = (() => {
    * Email/password login via SMTP proxy.
    */
   async function emailLogin(email, password) {
+    const configResponse = await fetch('/api/auth/config', {cache:'no-store'});
+    if (!configResponse.ok) throw new Error('Sign-in configuration is unavailable.');
+    const config = await configResponse.json();
+    if (config.centralEmailEnabled) { window.location.assign('/api/auth/login?method=email'); return new Promise(() => {}); }
     const resp = await fetch('/api/auth/email-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

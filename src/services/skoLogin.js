@@ -11,13 +11,15 @@ async function createSession(profile, receipt, receiptLifetime = 300) {
   return token;
 }
 async function start(req, res) {
+  const loginMethod = req.query?.method || 'google';
+  if (!['google','email'].includes(loginMethod)) throw Error('Unsupported sign-in method.');
   const state = crypto.randomBytes(32).toString('base64url');
   const verifier = crypto.randomBytes(32).toString('base64url');
   const options = ai.settings(true);
-  const result = await ai.client(true).request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
+  const result = await ai.client(true).request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { login_method: loginMethod, redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
   const url = new URL(result.url);
   if (url.origin !== new URL(options.origin).origin) throw Error('Invalid sign-in origin.');
-  await getStore().put('pending-login', hash(state), { verifier, expires: Date.now() + 10 * 60000 }, true);
+  await getStore().put('pending-login', hash(state), { verifier, loginMethod, expires: Date.now() + 10 * 60000 }, true);
   res.cookie('ncm_login_state', state, { httpOnly: true, secure: true, sameSite: 'lax', path: '/api/auth', maxAge: 10 * 60000 });
   res.redirect(url.href);
 }
@@ -31,7 +33,7 @@ async function finish(req, res) {
   if (!pending || pending.expires < Date.now()) return res.status(403).send('Sign-in expired. Start again.');
   const options = ai.settings(true);
   const result = await ai.client(true).request('/services/oauth/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { code: String(req.query.code || ''), redirect_uri: callback(), code_verifier: pending.verifier } });
-  if (!result.user?.email || !result.user?.sub || result.user.emailVerified !== true || (result.user.provider && result.user.provider !== 'google') || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
+  if (!result.user?.email || !result.user?.sub || result.user.emailVerified !== true || result.user.provider !== (pending.loginMethod || 'google') || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
   const token = await createSession(result.user,result.sso_receipt,result.sso_expires_in);
   res.set('Referrer-Policy', 'no-referrer');
   res.redirect('/app.html#auth_token=' + token);
