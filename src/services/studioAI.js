@@ -42,7 +42,7 @@ function createStudioAI({ config, read, mutate, fetchImpl = fetch, now = Date.no
     if (!config.configured) throw fault('The administrator must complete this app’s Studio AI registration.', 503);
     const state = crypto.randomBytes(32).toString('base64url'), verifier = crypto.randomBytes(32).toString('base64url');
     await mutate(key('pending', state), old => { if (old) throw fault('Start setup again.'); return { kind: 'identity', owner, email: email.trim().toLowerCase(), session: hash(session), expires: now() + 600000, used: false, sealed: seal(state, verifier) }; });
-    const result = await request('/services/oauth/start', { body: { state, redirect_uri: config.identityCallback, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', login_method: 'email', expected_email: email.trim().toLowerCase() } });
+    const result = await request('/services/oauth/start', { body: { state, redirect_uri: config.identityCallback, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', login_method: 'email', prompt: 'none' } });
     const url = new URL(result.url);
     if (url.origin !== config.origin || url.username || url.password || url.hash || !['/genai/auth/email', '/genai/auth/login', '/genai/services/oauth/authorize'].includes(url.pathname)) throw fault('Invalid Studio sign-in destination.', 502);
     return { state, url: url.href };

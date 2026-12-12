@@ -65,3 +65,8 @@ test('same-account identity renewal accepts the exact canonical authenticated co
  const f=await fixture(t,{identityStartPath:'/genai/services/oauth/authorize'});const connected=await f.call('/api/studio/ai/connect',{method:'POST',body:{capability:'text'}});assert.equal(connected.response.status,200);assert.equal(new URL(connected.value.loginUrl).pathname,'/genai/services/oauth/authorize');
  for(const identityStartUrl of ['https://oauth.skoonline.org/user/me','https://unrelated.example/genai/services/oauth/authorize','https://userinfo@oauth.skoonline.org/genai/services/oauth/authorize']){const bad=await fixture(t,{identityStartUrl});assert.equal((await bad.call('/api/studio/ai/connect',{method:'POST',body:{capability:'text'}})).response.status,502);}
 });
+
+test('renewal uses ordinary silent SSO while expected native email stays server-bound and wrong identities cannot bind',async t=>{
+ const f=await fixture(t);await f.call('/api/studio/ai/connect',{method:'POST',body:{capability:'text'}});const body=JSON.parse(f.calls.find(c=>c.url.endsWith('/services/oauth/start')).body);assert.equal(body.prompt,'none');assert.equal(body.login_method,'email');assert.equal(body.expected_email,undefined);
+ for(const identity of [{email:'other@example.org'},{provider:'google'},{emailVerified:false}]){const bad=await fixture(t,{identity});assert.match((await bad.login()).response.headers.get('location'),/failed$/);assert.equal([...bad.files.keys()].some(k=>k.includes('/owners/')),false);assert.equal(bad.calls.filter(c=>c.url.endsWith('/services/oauth/introspect')).length,0);}
+});
