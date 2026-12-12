@@ -53,7 +53,7 @@ if (host) {
       const next=await module.mount();
       if(run!==generation){next?.destroy();return;}
       panel=next;
-    } catch { panelReason='U06/U07: Personal text AI is unavailable or disabled by the administrator.'; }
+    } catch { panelReason='Profile & AI could not load. Check the app registration or retry.'; }
     render();
   }
   const baseLanguages=[{value:'en',label:'English'}];

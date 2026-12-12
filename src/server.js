@@ -15,6 +15,9 @@ bugReporter.attachProcessHandlers();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+const studioService=require('./services/studioService');
+app.use('/api/studio',studioService.router);
+app.use(studioService.middleware);
 
 // Disable caching in development
 app.use((req, res, next) => {
@@ -221,7 +224,7 @@ llmService.setAuditCallback((entry) => {
   // 1. Buffer full interaction for admin audit log (fire-and-forget, flushed in batches)
   storage.saveAuditEntry(entry);
 
-  if (entry.billing === 'personal-provider') return; // Provider bills the user's account.
+  if (['personal-provider','studio'].includes(entry.billing)) return; // Central/personal execution has its own funding ledger.
 
   // 2. Calculate cost for this LLM call (with service multiplier)
   const pricing = llmService.getPricing();

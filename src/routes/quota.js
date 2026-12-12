@@ -33,7 +33,7 @@ router.get('/', async (req, res) => {
     const quota = await storage.loadUserQuota(userId);
     const remaining = Math.max(0, quota.quota - quota.spent);
     res.json({
-      personalBilling: require('../services/personalAI').enabled(),
+      personalBilling: (require('../services/personalAI').enabled() || require('../services/studioService').hasPersonal()),
       quota: quota.quota,
       spent: +quota.spent.toFixed(6),
       remaining: +remaining.toFixed(6),
@@ -150,7 +150,7 @@ router.post('/capture-order', async (req, res) => {
     res.json({
       success: true,
       credited: capturedAmount,
-      personalBilling: require('../services/personalAI').enabled(),
+      personalBilling: (require('../services/personalAI').enabled() || require('../services/studioService').hasPersonal()),
       quota: quota.quota,
       spent: +quota.spent.toFixed(6),
       remaining: +remaining.toFixed(6),

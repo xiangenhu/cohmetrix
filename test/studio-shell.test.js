@@ -22,7 +22,7 @@ test('footer uses central renderer and locale detection; launcher uses matched r
   assert.ok(launcher.includes(release + '/studio.js'));
   assert.ok(launcher.includes(release + '/studio.css'));
   assert.ok(!launcher.includes('preview.1'));
-  assert.ok(launcher.indexOf('Invalid gateway origin') < launcher.indexOf('document.head.appendChild(link)'));
+  assert.ok(launcher.indexOf('Invalid gateway origin') < launcher.indexOf('doc.head.appendChild(link)'));
 });
 
 test('AI launcher rejects mismatched central asset pair before mounting', () => {

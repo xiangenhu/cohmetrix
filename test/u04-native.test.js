@@ -36,5 +36,5 @@ test('native help has a manual context-only integration, suppressing legacy comm
   const header=read('public/js/studio-header.mjs');assert.match(header,/openStudio\(\{\.\.\.context,pageKey,role:role\(\)\}\)/);assert.doesNotMatch(header,/getToken\(|Authorization|location.search.*context|textContent.*context/);
 });
 test('central personal AI modal uses the existing text capability without a second launcher',()=>{
-  const source=read('public/js/personal-ai.js');assert.match(source,/launcher: false/);assert.match(source,/capabilities: \['text'\]/);assert.match(source,/config.personalAIEnabled !== true/);assert.doesNotMatch(source,/createElement\('button'\)|fallback\.onclick/);
+  const source=read('public/js/personal-ai.js');assert.match(source,/launcher: false/);assert.match(source,/capabilities: \['text'\]/);assert.doesNotMatch(source,/config.personalAIEnabled !== true/);assert.match(source,/saveCapacities/);assert.doesNotMatch(source,/createElement\('button'\)|fallback\.onclick/);
 });

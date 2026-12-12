@@ -699,7 +699,7 @@ router.post('/:id/analyze', async (req, res) => {
     // Check user quota before starting batch analysis
     const quota = await storage.loadUserQuota(userId);
     const remaining = quota.quota - quota.spent;
-    if (remaining <= 0 && !require('../services/personalAI').enabled()) {
+    if (remaining <= 0 && !(require('../services/personalAI').enabled() || require('../services/studioService').hasPersonal())) {
       return res.status(402).json({
         error: 'Insufficient balance. Please add funds to continue.',
         quota_exceeded: true,

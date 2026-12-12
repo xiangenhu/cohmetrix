@@ -45,6 +45,7 @@ router.get('/me', async (req, res) => {
  * DELETE /api/auth/logout — Logout (revoke gateway token).
  */
 router.delete('/logout', async (req, res) => {
+  try{await require('../services/studioService').endSetup(req,res);}catch{return res.status(503).json({error:'Sign-out could not complete. Retry.'});}
   const token = req.headers.authorization?.replace('Bearer ', '');
   if (!token) {
     return res.json({ message: 'Already logged out' });

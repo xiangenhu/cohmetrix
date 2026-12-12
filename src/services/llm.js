@@ -6,6 +6,7 @@
  */
 const config = require('../config');
 const aiContext = require('./aiContext');
+const studioService = require('./studioService');
 
 // ─── Token usage tracker ─────────────────────────────────────────────────────
 
@@ -92,7 +93,7 @@ function getActiveTracker() {
 
 function getSessionTracker() {
   const local = aiContext.getStore();
-  if (require('./personalAI').enabled() && local?.session) {
+  if ((require('./personalAI').enabled() || studioService.hasPersonal()) && local?.session) {
     const key = require('node:crypto').createHash('sha256').update(local.session).digest('hex');
     if (!personalTrackers.has(key)) {
       if (personalTrackers.size >= 256) personalTrackers.delete(personalTrackers.keys().next().value);
@@ -267,6 +268,13 @@ async function complete(prompt, opts = {}) {
   if (langInstruction) {
     providerOpts.systemPrompt = (providerOpts.systemPrompt || 'You are an expert NLP analyst.') + langInstruction;
   }
+  const shared=studioService.context.getStore()?await studioService.complete({systemPrompt:providerOpts.systemPrompt||'You are an expert NLP analyst. Return only valid JSON unless instructed otherwise.',userPrompt:prompt,maxTokens:providerOpts.maxTokens,jsonMode:false}):null;
+  if(shared!==null){
+    const usage=shared.usage,input=usage?.input??usage?.inputTokens??usage?.prompt_tokens,output=usage?.output??usage?.outputTokens??usage?.completion_tokens;
+    if(Number.isFinite(input)&&Number.isFinite(output)){getActiveTracker().record(input,output);getSessionTracker().record(input,output);}else{getActiveTracker().recordUnknown();getSessionTracker().recordUnknown();}
+    emitAuditEntry({timestamp:new Date().toISOString(),...getAuditContext(),userId:aiContext.getStore()?.owner,provider:'studio',model:shared.model||'central-selection',billing:'studio',usageKnown:Number.isFinite(input)&&Number.isFinite(output),tokens:Number.isFinite(input)&&Number.isFinite(output)?{prompt:input,completion:output}:null,state:'completed'});
+    if(providerOpts.onChunk)providerOpts.onChunk(shared.content||'');return String(shared.content||'');
+  }
   if (require('./personalAI').enabled()) {
     const result = await require('./personalAI').generate(prompt, providerOpts);
     if (result.usage) {
@@ -299,6 +307,7 @@ async function batchProcess(items, promptFn, { batchSize, language } = {}) {
 }
 
 function getProviderInfo() {
+  if (studioService.hasPersonal()) return {provider:'studio',name:'My saved AI',model:'App-selected central Chat'};
   if (require('./personalAI').enabled()) return { provider: 'personal', name: 'Your AI', model: 'User-selected personal model' };
   const p = getProvider();
   return { provider: config.llm.provider, name: p.name, model: p.model() };
@@ -323,6 +332,7 @@ const MODEL_PRICING = {
 };
 
 function getPricing() {
+  if(studioService.hasPersonal())return {promptPer1M:0,completionPer1M:0,known:false,billing:'studio-selection'};
   if (require('./personalAI').enabled()) return { promptPer1M: 0, completionPer1M: 0, known: false, billing: 'personal-provider' };
   const model = getProvider().model();
   // Exact match
