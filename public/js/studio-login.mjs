@@ -4,7 +4,7 @@ export function bindStudioLogin(host, {language='en',load=()=>import('https://oa
   const ready=Promise.resolve().then(load).then(studio=>{
     if(cancelled)return;
     if(typeof studio.mountLogin!=='function')throw Error('Shared sign-in unavailable');
-    controller=studio.mountLogin(host,{appId:'neocohmetrix',appName:'NeoCohMetrix',language:currentLanguage,onSignIn:(method,{signal})=>{if(!cancelled&&!signal.aborted)navigate('/api/auth/login?method='+method)}});
+    controller=studio.mountLogin(host,{emailStart:'/api/auth/login?method=email',appId:'neocohmetrix',appName:'NeoCohMetrix',language:currentLanguage,onSignIn:(method,{signal})=>{if(!cancelled&&!signal.aborted)navigate('/api/auth/login?method='+method)}});
     delete host.dataset.studioUnavailable;
   }).catch(()=>{if(!cancelled){host.dataset.studioUnavailable='true';host.setAttribute('role','status');host.textContent='Shared sign-in is unavailable. Reload to try again.'}});
   return {ready,open:()=>ready.then(()=>cancelled?false:controller?.open()),updateLanguage(value){currentLanguage=value;controller?.update?.({language:value})},destroy(){if(cancelled)return;cancelled=true;controller?.destroy();host.replaceChildren()}};
