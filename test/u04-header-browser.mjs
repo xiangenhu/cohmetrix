@@ -64,6 +64,13 @@ try{
         for(const value of ['zh','ar','en']){
           await header.locator('[data-studio-focus="Language"]').click();await header.getByRole('combobox').selectOption(value);await page.waitForFunction(value=>document.documentElement.lang===value,value);await geometry(page,width);
         }
+        if(path==='/landing.html'){
+          await page.evaluate(()=>openLogin());
+          await page.getByRole('button',{name:'Continue with Google',exact:true}).waitFor();
+          assert.equal(await page.getByRole('button',{name:'Continue with email',exact:true}).count(),1);
+          assert.equal(await page.locator('#signin-email,#signin-password,#register-password').count(),0);
+          await geometry(page,width);await page.keyboard.press('Escape');
+        }
         if(path!=='/landing.html')assert.equal(await page.locator('#proj-create-input').inputValue(),'Private unsent project draft');
         await header.locator('[data-studio-focus="Help"]').click();await page.locator('#cx-help-card.open').waitFor();
         assert.equal(requests.filter(x=>x.path==='/api/help/ask').length,0);
