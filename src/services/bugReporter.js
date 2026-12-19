@@ -9,7 +9,7 @@
  *   - BUG_LRS is SEPARATE from the learning LRS; the `failed` verb lives only here.
  *   - NEVER crashes the app: every send is wrapped; failures are silent.
  *   - Console intercept skips '[BugReporter]'-prefixed logs (no infinite loop).
- *   - Silent no-op when BUG_LRS_* env is missing (local dev).
+ *   - Delivery requires Studio client credentials and enabled BUG reporting.
  *   - Long text -> context.extensions, never result.response (xAPI size rule).
  * Requires Node 18+ (global fetch, crypto).
  */
@@ -39,8 +39,9 @@ setInterval(() => {
 }, DEDUP_TTL).unref?.();
 
 function configured() {
-  const b = config().bugLrs;
-  return !!(b.endpoint && b.username && b.password);
+  const { clientId, clientSecret } = studioClient();
+  return !!(clientId && clientSecret) &&
+    ((process.env.USE_SYSTEM_LRS ?? 'true').trim().toLowerCase() === 'true');
 }
 function uuid() { return crypto.randomUUID(); }
 
@@ -95,6 +96,41 @@ function buildStatement({ message, stack, source = 'server', severity = 'error',
   };
 }
 
+function studioClient() {
+  const usePrimary = process.env.PROXY_CLIENT_ID && process.env.PROXY_CLIENT_SECRET;
+  const clientId = usePrimary ? process.env.PROXY_CLIENT_ID : process.env.SKO_CLIENT_ID;
+  const clientSecret = usePrimary ? process.env.PROXY_CLIENT_SECRET : process.env.SKO_CLIENT_SECRET;
+  return { clientId, clientSecret };
+}
+
+// Server only. Supply a stable event ID when replaying an outbox entry.
+// Do not pass raw exception bodies, URLs, user details or attachments.
+async function postStudioBug(report, {id,clientId,clientSecret,fetchImpl=globalThis.fetch}={}) {
+  if (!id || !clientId || !clientSecret) return false;
+  const status=Number(report.statusCode ?? report.status);
+  const path=typeof report.route==='string' ? report.route.slice(0,512).split(/[?#]/)[0] : '';
+  const message=typeof report.message==='string' ? report.message.slice(0,4000)
+    .replace(/https?:\/\/\S+|\S+@\S+|(?:Bearer|Basic)\s+\S+|(?:sk-|AIza)[\w-]{10,}/gi,'[redacted]')
+    .replace(/(?:authorization|cookie|password|api[_-]?key|token|secret|code)\s*[:=].*/gi,'[redacted]')
+    .replace(/\+?\b\d[\d ()-]{6,}\d\b/g,'[redacted]')
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[redacted]')
+    .slice(0,500) : undefined;
+  const item={kind:'diagnostic',id,event:'server',severity:report.severity==='fatal'?'critical':
+    ['info','warning','error','critical'].includes(report.severity||'') ? report.severity : 'error',
+    revision:process.env.K_REVISION || 'unknown',message,
+    status:Number.isInteger(status)&&status>=400&&status<=599?status:undefined,
+    evidence:{method:/^(?:GET|POST|PUT|DELETE|PATCH)$/.test(report.method)?report.method:undefined,
+      route:path.startsWith('/')?path.replace(/\/[^/]+/g,p=>/^\/(?:api|v1|v2|users|admin|auth|profile|settings|ai|chat|generate|activity|i18n|translate-batch|courses|lessons|assessment|health|upload)$/.test(p)?p:'/:id'):undefined,
+      appRevision:process.env.K_REVISION}};
+  const response=await fetchImpl('https://oauth.skoonline.org/genai/services/bugs',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),headers:{
+      Authorization:'Basic '+Buffer.from(clientId+':'+clientSecret).toString('base64'),
+      'Content-Type':'application/json'},body:JSON.stringify(item)});
+  if (!response.ok) return false;
+  const ack=await response.json();
+  return ack.reported===true && ack.id===id;
+}
+
 async function reportError(report = {}) {
   try {
     if (!configured()) return { reported: false, errorId: null };
@@ -104,12 +140,11 @@ async function reportError(report = {}) {
     if (dedup.has(key) && dedup.get(key) > now) return { reported: false, errorId: null };
     dedup.set(key, now + DEDUP_TTL);
     const stmt = buildStatement(report);
-    const b = config().bugLrs;
-    const auth = Buffer.from(`${b.username}:${b.password}`).toString('base64');
-    const resp = await fetch(`${b.endpoint}/statements`, { method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'X-Experience-API-Version': '1.0.3', 'Content-Type': 'application/json' },
-      body: JSON.stringify(stmt) });
-    if (resp && resp.ok === false) { console.error(`${PREFIX} LRS POST failed: ${resp.status}`); return { reported: false, errorId: null }; }
+    // Only a matching Studio receipt confirms delivery. Keep the legacy
+    // extension text scrubber, never send the old statement or its raw stack.
+    const message = stmt.object.definition.description['en-US'];
+    const delivered = await postStudioBug({ ...report, message }, { ...studioClient(), id: stmt.id });
+    if (!delivered) return { reported: false, errorId: null };
     return { reported: true, errorId: stmt.id };
   } catch (_) { return { reported: false, errorId: null }; } // never throw
 }
