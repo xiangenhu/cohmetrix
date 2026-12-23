@@ -33,8 +33,11 @@ function validate(record, clientId) {
   return record;
 }
 const admission = new (require('./aiConcurrency'))();
+const creditRefusal = () => Object.assign(Error('This AI connection has insufficient credit. Choose another connection in Profile & AI or replenish your provider balance.'), { code: 'provider_credit_exhausted', status: 402, retryable: false });
 async function generate(prompt, opts = {}) {
-  const owner = context.getStore()?.owner;
+  const local = context.getStore();
+  const owner = local?.owner;
+  if (local?.creditRefused) throw creditRefusal();
   if (!owner) throw Error('Sign in and connect Your AI before generating.');
   const { clientId } = settings();
   const store = getStore();
@@ -47,21 +50,31 @@ async function generate(prompt, opts = {}) {
   const id = crypto.randomUUID();
   let receipt = { id, owner, model: record.connection.model, provider: record.connection.provider, timestamp: new Date().toISOString(), state: 'uncertain', usage: null };
   try {
+    if (local.creditRefused) throw creditRefusal();
     record = await store.get(owner, 'configuration');
     validate(record, clientId);
+    if (local.creditRefused) throw creditRefusal();
     receipt = { ...receipt, model: record.connection.model, provider: record.connection.provider };
     // Persist before dispatch. A process interruption leaves an uncertain receipt.
     await store.put(owner, 'operations/' + id, receipt, true);
     const requested = opts.maxTokens ?? config.llm.maxTokens;
     const ceiling = record.connection.maxTokens;
     const maxTokens = ceiling ? Math.min(requested, ceiling) : requested;
+    if (local.creditRefused) throw creditRefusal();
     const result = await directComplete(record, { maxTokens, messages: [
       { role: 'system', content: opts.systemPrompt || 'You are an expert NLP analyst. Return only valid JSON unless instructed otherwise.' },
       { role: 'user', content: prompt },
     ] }, opts.onChunk, createProviderFetch(record.connection.endpoint));
     await store.put(owner, 'operations/' + id, { ...receipt, state: result.state, usage: result.usage, finishedAt: new Date().toISOString() });
     return { ...result, provider: record.connection.provider, model: record.connection.model, requestId: id };
-  } catch {
+  } catch (error) {
+    // The SDK emits this exact typed, sanitized refusal; a generic 429/402 or
+    // uncertain transport failure remains distinct. Do not replay an exhausted
+    // provider within this analysis context, including queued layer calls.
+    if (error?.code === 'provider_credit_exhausted' && error.status === 402 && error.retryable === false) {
+      local.creditRefused = true;
+      throw creditRefusal();
+    }
     // Do not log provider errors or automatically retry ambiguous paid requests.
     throw Error('Your AI request could not complete or be recorded. No automatic retry was attempted. Check Your AI settings before trying again.');
   } finally {
