@@ -18,7 +18,11 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
-      - run: npm install --prefix "$RUNNER_TEMP/u04-native" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+      - run: npm install --prefix "$RUNNER_TEMP/u04-native" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.62.1 jsdom@26.1.0
+      - name: Native locale, translation queue and GCS contract
+        env:
+          JSDOM_MODULE: ${{ runner.temp }}/u04-native/node_modules/jsdom/lib/api.js
+        run: node --test test/u04-language.test.cjs
       - name: Native application and actual canonical SDK
         env:
           STUDIO_BROWSER_DRIVER: ${{ runner.temp }}/u04-native/node_modules/playwright-core/index.mjs

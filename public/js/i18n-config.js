@@ -1,91 +1,28 @@
-/**
- * I18nConfig — Language detection, persistence, and RTL management.
- *
- * Detection priority: URL param > cookie > localStorage > browser > 'en'
- * Persists language choice to both cookie and localStorage.
- */
+/** Studio UI locale policy. Persist canonical native codes; zh retains existing GCS registry. */
 const I18nConfig = (() => {
-  const STORAGE_KEY = 'ncm_i18n_lang';
-  const COOKIE_KEY = 'ncm_i18n_lang';
-  const RTL_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur']);
-
-  /**
-   * Detect the preferred language using a priority chain.
-   * URL param (?lang=xx) > cookie > localStorage > navigator.language > 'en'
-   */
-  function detectLanguage() {
-    // 1. URL parameter — keep it in the URL so translated pages are shareable
-    const params = new URLSearchParams(window.location.search);
-    const urlLang = params.get('lang');
-    if (urlLang) {
-      setLanguage(urlLang);
-      return urlLang;
-    }
-
-    // 2. Cookie
-    const cookieLang = getCookie(COOKIE_KEY);
-    if (cookieLang) return cookieLang;
-
-    // 3. localStorage
-    const storedLang = localStorage.getItem(STORAGE_KEY);
-    if (storedLang) return storedLang;
-
-    // 4. Browser language (first two chars, e.g., 'en-US' -> 'en')
-    if (navigator.language) {
-      return navigator.language.substring(0, 2).toLowerCase();
-    }
-
-    // 5. Fallback
-    return 'en';
+  const KEY='ncm_i18n_lang';
+  const OPTIONS=Object.freeze([['en','English'],['zh','简体中文'],['zh-tw','繁體中文'],['ja','日本語'],['ko','한국어'],['vi','Tiếng Việt'],['th','ไทย'],['hi','हिन्दी'],['ar','العربية'],['es','Español'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['pt','Português'],['ru','Русский']].map(([value,label])=>Object.freeze({value,label})));
+  function normalize(value) {
+    const v=String(value||'').trim().toLowerCase().replaceAll('_','-');
+    if(/^zh-(hant|tw|hk|mo)(-|$)/.test(v))return 'zh-tw';
+    if(v==='zh'||/^zh-(hans|cn|sg)(-|$)/.test(v))return 'zh';
+    const code=v.split('-')[0];return OPTIONS.some(o=>o.value===code)?code:null;
   }
-
-  /**
-   * Set the active language and persist to cookie + localStorage.
-   * Also applies the correct text direction on the document root.
-   */
-  function setLanguage(lang) {
-    lang = (lang || 'en').toLowerCase();
-    localStorage.setItem(STORAGE_KEY, lang);
-    setCookie(COOKIE_KEY, lang, 365);
-    applyDirection(lang);
-    return lang;
+  function getCookie(){try{const m=document.cookie.match(/(?:^|;\s*)ncm_i18n_lang=([^;]*)/);return m?decodeURIComponent(m[1]):null;}catch{return null;}}
+  function stored(){try{return localStorage.getItem(KEY);}catch{return null;}}
+  function detectLanguage(){
+    const url=new URLSearchParams(window.location.search).get('lang');
+    return normalize(url)||normalize(getCookie())||normalize(stored())||normalize(navigator.language)||'en';
   }
-
-  /**
-   * Get the currently stored language (without full detection chain).
-   */
-  function getLanguage() {
-    return localStorage.getItem(STORAGE_KEY) || detectLanguage();
+  let current=null;
+  function isRTL(lang){return normalize(lang)==='ar';}
+  function applyDirection(lang){document.documentElement.dir=isRTL(lang)?'rtl':'ltr';document.documentElement.lang=lang==='zh'?'zh-CN':lang==='zh-tw'?'zh-TW':lang;}
+  function setLanguage(raw){
+    const lang=normalize(raw);if(!lang)throw Error('Unsupported UI language');
+    current=lang;try{localStorage.setItem(KEY,lang);}catch{}
+    document.cookie=KEY+'='+encodeURIComponent(lang)+';max-age=31536000;path=/;SameSite=Lax';
+    applyDirection(lang);return lang;
   }
-
-  /**
-   * Check whether a language code is right-to-left.
-   */
-  function isRTL(lang) {
-    return RTL_LANGUAGES.has((lang || '').toLowerCase());
-  }
-
-  /**
-   * Apply dir="rtl" or dir="ltr" on <html> based on the language.
-   */
-  function applyDirection(lang) {
-    const dir = isRTL(lang) ? 'rtl' : 'ltr';
-    document.documentElement.setAttribute('dir', dir);
-    document.documentElement.setAttribute('lang', lang);
-  }
-
-  // ── Cookie helpers ──
-
-  function setCookie(name, value, days) {
-    const expires = new Date(Date.now() + days * 864e5).toUTCString();
-    document.cookie = name + '=' + encodeURIComponent(value) +
-      ';expires=' + expires + ';path=/;SameSite=Lax';
-  }
-
-  function getCookie(name) {
-    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-    return match ? decodeURIComponent(match[1]) : null;
-  }
-
-  return { detectLanguage, setLanguage, getLanguage, isRTL, applyDirection };
+  return {detectLanguage,setLanguage,getLanguage:()=>current||detectLanguage(),isRTL,applyDirection,normalize,options:()=>OPTIONS.slice()};
 })();
+window.I18nConfig=I18nConfig;
