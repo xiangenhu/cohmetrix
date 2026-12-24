@@ -17,7 +17,7 @@ test('central model execution remains in the audit trail without a second native
 test('the native LLM dispatcher consumes central results before either legacy provider path',async()=>{
  let fail=false;const module={exports:{}},local={owner:'owner',session:'synthetic-session'},events=[];
  vm.runInNewContext(fs.readFileSync('src/services/llm.js','utf8'),{module,exports:module.exports,Map,Date,console,fetch:()=>assert.fail('must not use an app provider key'),require:name=>{
-  if(name==='../config')return {llm:{provider:'openai'}};if(name==='./aiContext')return {getStore:()=>local};if(name==='node:crypto')return require(name);
+  if(name==='../config')return {llm:{provider:'openai'}};if(name==='./aiContext')return {getStore:()=>local};if(name==='node:crypto')return require(name);if(name==='../utils/language')return require('../src/utils/language');
   if(name==='./personalAI')return {enabled:()=>false,generate:()=>assert.fail('must not use the legacy direct provider')};
   if(name==='./studioService')return {context:{getStore:()=>({actor:{owner:'owner'}})},hasPersonal:()=>true,complete:async()=>{if(fail)throw Error('central unavailable');return {content:'central answer',usage:{input:2,output:3}};}};throw Error(name);
  }});module.exports.setAuditCallback(value=>events.push(value));let chunk;

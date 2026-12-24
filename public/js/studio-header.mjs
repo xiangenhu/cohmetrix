@@ -56,14 +56,8 @@ if (host) {
     } catch { panelReason='Profile & AI could not load. Check the app registration or retry.'; }
     render();
   }
-  const baseLanguages=[{value:'en',label:'English'}];
-  let languages=baseLanguages;
-  try {
-    const response=await fetch('/api/i18n/languages');
-    if(response.ok){const data=await response.json();languages=[...baseLanguages,...(data.languages||[]).filter(item=>typeof item.code==='string'&&item.code!=='en').map(item=>({value:item.code,label:item.name||item.code}))];}
-  }catch{}
+  const languages=I18nConfig.options();
   const current=I18nConfig.detectLanguage();
-  if(!languages.some(item=>item.value===current))languages.push({value:current,label:current});
   I18nConfig.setLanguage(current);
   await I18nEngine.init(current,'auto');
   await I18nUtils.precomputeHashes(['Language','Appearance','Help','BugFix & feedback','Profile & AI','Sign in','Navigation','Close','Sign out of this app','Sign out of Studio','Home','Analysis','Results','Review','Admin','Usage & cost','Workspace','The science']);
@@ -78,6 +72,7 @@ if (host) {
   document.addEventListener('ncm:authchange',()=>{render();void account();});
   document.addEventListener('ncm:helpclosed',focusHelp);
   window.addEventListener('i18n:languagechange',render);
+  window.addEventListener('ncm:i18nlabels',render);
   render();
   if(landing && typeof Auth !== 'undefined')await Auth.refreshIdentity();
   await account();

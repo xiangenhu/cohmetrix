@@ -5,7 +5,7 @@
  * Maintains a live registry of all [data-i18n] elements in the DOM.
  */
 const I18nUtils = (() => {
-  let registry = new Map(); // hash -> { element, originalText }
+  let registry = new Map(); // element -> { element, originalText }; repeated source hashes share translation, not DOM identity
 
   /**
    * Generate a short hash for a text string.
@@ -40,8 +40,8 @@ const I18nUtils = (() => {
     const elements = document.querySelectorAll('[data-i18n]');
     elements.forEach(el => {
       const hash = el.getAttribute('data-i18n');
-      if (hash) {
-        registry.set(hash, {
+      if (hash && !el.closest("[data-no-i18n],input,textarea,[contenteditable]")) {
+        registry.set(registry.has(hash)?el:hash, {
           element: el,
           originalText: el.getAttribute('data-i18n-original') || el.textContent,
         });
@@ -145,3 +145,5 @@ const I18nUtils = (() => {
 
   return { generateHash, addText, buildHashRegistry, refreshRegistry, getRegistry, wrapText, hash, precomputeHashes, importHashes, resolveDynamic };
 })();
+
+window.I18nUtils=I18nUtils;

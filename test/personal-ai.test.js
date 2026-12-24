@@ -220,3 +220,15 @@ test('registered clients refuse legacy native password forwarding and expose the
     const config=await original(base+'/api/auth/config');assert.equal((await config.json()).centralEmailEnabled,true);
   }finally{global.fetch=original;await new Promise(resolve=>server.close(resolve))}
 });
+
+test('confirmed personal credit refusal remains typed and blocks later calls in the same analysis context',async()=>{
+  enable();await store.put('credit-fixture','configuration',record('credit-fixture'));
+  providerResult=Object.assign(Error('fixture private detail'),{code:'provider_credit_exhausted',status:402,retryable:false});
+  await context.run({owner:'credit-fixture'},async()=>{
+    for(let n=0;n<2;n++)await assert.rejects(ai.generate('Synthetic'),error=>error.code==='provider_credit_exhausted'&&error.status===402&&error.retryable===false&&!error.message.includes('fixture private'));
+  });
+  assert.equal(providerCalls,1);
+  providerResult={content:'Synthetic restored connection',usage:{input:1,output:1},state:'completed'};
+  const restored=await context.run({owner:'credit-fixture'},()=>ai.generate('Synthetic'));
+  assert.equal(restored.content,'Synthetic restored connection');assert.equal(providerCalls,2);
+});

@@ -61,8 +61,9 @@ try{
           await page.locator('#proj-create-input').waitFor();await page.locator('#proj-create-input').fill('Private unsent project draft');
           await page.evaluate(()=>{App.enableNav('btn-process');App.enableNav('btn-results');App.enableNav('btn-review');});
         }
-        for(const value of ['zh','ar','en']){
-          await header.locator('[data-studio-focus="Language"]').click();await header.getByRole('combobox').selectOption(value);await page.waitForFunction(value=>document.documentElement.lang===value,value);await geometry(page,width);
+        const expectedLocales=['en','zh','zh-tw','ja','ko','vi','th','hi','ar','es','fr','de','it','pt','ru'];
+        for(const value of ['zh','zh-tw','ar','en']){
+          await header.locator('[data-studio-focus="Language"]').click();assert.deepEqual(await header.getByRole('combobox').locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),expectedLocales);await header.getByRole('combobox').selectOption(value);await page.waitForFunction(value=>document.documentElement.lang===(value==='zh'?'zh-CN':value==='zh-tw'?'zh-TW':value),value);await geometry(page,width);
         }
         if(path==='/landing.html'){
           await page.evaluate(()=>openLogin());

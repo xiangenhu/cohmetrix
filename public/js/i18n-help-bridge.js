@@ -41,7 +41,7 @@
   var attrCache = Object.create(null);
 
   async function translateText(el) {
-    if (!el || !el.getAttribute) return;
+    if (!el || !el.getAttribute || el.children.length) return;
     let hash = el.getAttribute('data-i18n');
     if (!hash) {
       const text = (el.getAttribute('data-i18n-original') || el.textContent || '').trim();
@@ -72,17 +72,11 @@
     try {
       const hash = await window.I18nUtils.generateHash(src);
       const ck = lang + '|' + hash;
-      if (attrCache[ck]) { el.setAttribute(attr, attrCache[ck]); return; }
-      const r = await fetch('/api/i18n/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: src, lang: lang, hash: hash }),
-      });
-      if (!r.ok) return;
-      const d = await r.json();
-      if (d && d.translation) {
-        attrCache[ck] = d.translation;
-        if (I18n.lang === lang) el.setAttribute(attr, d.translation); // still same lang
+      if (attrCache[ck]) { if(I18n.lang===lang)el.setAttribute(attr, attrCache[ck]); return; }
+      const value=await window.I18nEngine.requestTranslation(src,hash,lang);
+      if (typeof value==='string') {
+        attrCache[ck]=value;
+        if (I18n.lang===lang) el.setAttribute(attr,value);
       }
     } catch (_) { /* best-effort */ }
   }

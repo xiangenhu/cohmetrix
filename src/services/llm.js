@@ -235,11 +235,7 @@ const providers = {
 
 // ─── Language names (for LLM response language instructions) ─────────────────
 
-const LANGUAGE_NAMES = {
-  en: 'English', zh: 'Chinese', es: 'Spanish', fr: 'French', de: 'German',
-  ja: 'Japanese', ko: 'Korean', ar: 'Arabic', pt: 'Portuguese', ru: 'Russian',
-  hi: 'Hindi', vi: 'Vietnamese', th: 'Thai', he: 'Hebrew', fa: 'Persian',
-};
+const { LANGUAGE_NAMES } = require('../utils/language');
 
 /**
  * Build a language instruction to append to system prompts.
@@ -247,7 +243,7 @@ const LANGUAGE_NAMES = {
  */
 function buildLanguageInstruction(lang) {
   if (!lang || lang === 'en') return '';
-  const name = LANGUAGE_NAMES[lang] || lang;
+  const name = LANGUAGE_NAMES[String(lang).toLowerCase()] || lang;
   return `\n\nIMPORTANT: You MUST respond entirely in ${name}. All output text, explanations, labels, and descriptions must be in ${name}. Keep JSON keys, metric IDs, and technical identifiers in English, but all human-readable text must be in ${name}.`;
 }
 
