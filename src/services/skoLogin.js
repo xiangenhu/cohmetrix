@@ -16,7 +16,7 @@ async function start(req, res) {
   const state = crypto.randomBytes(32).toString('base64url');
   const verifier = crypto.randomBytes(32).toString('base64url');
   const options = ai.settings(true);
-  const result = await ai.client(true).request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { login_method: loginMethod, redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
+  const result = await ai.client(true).request('/services/oauth/start', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { accepts_wechat_subject:true,login_method: loginMethod, redirect_uri: callback(), state, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' } });
   const url = new URL(result.url);
   if (url.origin !== new URL(options.origin).origin) throw Error('Invalid sign-in origin.');
   await getStore().put('pending-login', hash(state), { verifier, loginMethod, expires: Date.now() + 10 * 60000 }, true);
@@ -33,9 +33,28 @@ async function finish(req, res) {
   if (!pending || pending.expires < Date.now()) return res.status(403).send('Sign-in expired. Start again.');
   const options = ai.settings(true);
   const result = await ai.client(true).request('/services/oauth/token', { method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(options.clientId + ':' + options.clientSecret).toString('base64') }, body: { code: String(req.query.code || ''), redirect_uri: callback(), code_verifier: pending.verifier } });
-  if (!result.user?.email || !result.user?.sub || result.user.emailVerified !== true || result.user.provider !== (pending.loginMethod || 'google') || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
+  const wxKey = studioWechatKey(result.user);
+  if (wxKey) result.user.email = wxKey;
+  if (!result.user?.email || !result.user?.sub || (wxKey ? pending.loginMethod!=='email' : result.user.emailVerified !== true || result.user.provider !== (pending.loginMethod || 'google')) || !result.sso_receipt) throw Error('Verified sign-in identity is missing.');
   const token = await createSession(result.user,result.sso_receipt,result.sso_expires_in);
   res.set('Referrer-Policy', 'no-referrer');
   res.redirect('/app.html#auth_token=' + token);
 }
 module.exports = { start, finish, hash, configured, createSession };
+
+
+// Only call with the server's authenticated Studio OAuth token response.
+// Existing records need a case-insensitive lookup key. This reserved key
+// cannot receive mail or establish mailbox ownership or a privileged role.
+function studioWechatKey(user) {
+  if (user?.provider !== 'wechat') {
+    if (typeof user?.email === 'string' && user.email.trim().toLowerCase().endsWith('@wechat.invalid')) throw Error('Reserved Studio identity');
+    return null;
+  }
+  if (user.authenticationMethod !== 'wechat' || user.appOrigin !== 'https://neocohmetrix.skoonline.org' ||
+      user.emailVerified !== false || user.email != null || user.id !== user.sub ||
+      typeof user.sub !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(user.sub) ||
+      Buffer.from(user.sub, 'base64url').toString('base64url') !== user.sub)
+    throw Error('Invalid Studio WeChat identity');
+  return 'wx-' + Buffer.from(user.sub, 'base64url').subarray(0, 24).toString('hex') + '@wechat.invalid';
+}
