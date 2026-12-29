@@ -29,7 +29,7 @@ if (host) {
       appId: 'neocohmetrix', appUrl: location.origin, pageKey,
       identity: { name: 'NeoCohMetrix', logo: '/studio-mark.svg', home: landing ? '/landing.html' : '/',
         subtitle: 'Cohesion analysis', navigate: () => landing ? window.scrollTo({top:0,behavior:'smooth'}) : App.showScreen('upload') },
-      navigation, t, contextMode: embedded ? 'embedded' : 'normal', embeddedControls: ['language','help'],
+      navigation: [...navigation, publicStoryLink(I18nConfig.getLanguage())], t, contextMode: embedded ? 'embedded' : 'normal', embeddedControls: ['language','help'],
       language: { value: I18nConfig.getLanguage(), options: languages, change: changeLanguage },
       theme: { value: landing ? 'dark' : 'light', options: [{value:'light',label:t('Light')},{value:'dark',label:t('Dark')}], available: false, reason: t('U05: Existing scientific and public page palettes are fixed for each view.') },
       help: typeof window.contextualHelp?.openStudio === 'function' ? { open: context => window.contextualHelp.openStudio({...context,pageKey,role:role()}) } : {available:false,reason:t('U11: Native contextual Help is unavailable.')},
@@ -76,4 +76,17 @@ if (host) {
   render();
   if(landing && typeof Auth !== 'undefined')await Auth.refreshIdentity();
   await account();
+}
+
+
+// The public story is a static document, outside the application router.
+function publicStoryLink(locale) {
+  const lang = String(locale || 'en').toLowerCase();
+  if (/^zh[-_](?:tw|hk|hant)/.test(lang)) {
+    return { id: 'usecases', label: '應用案例', href: '/usecases#zh-Hant' };
+  }
+  if (/^zh(?:$|[-_])/.test(lang)) {
+    return { id: 'usecases', label: '应用案例', href: '/usecases#zh' };
+  }
+  return { id: 'usecases', label: 'Use cases', href: '/usecases' };
 }

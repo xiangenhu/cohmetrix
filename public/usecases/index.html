@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who missed the train? · Neo-CohMetrix · Use cases</title>
+<meta name="description" content="“Ruth called Liv after she missed the train.” The editor knows Liv missed it. A new reader thinks Ruth did. The names and the train appear in both readings. Tess wonders whether a program that measures links between sentences can predict which person a reader will pick.">
+<link rel="stylesheet" href="/usecases/story.css">
+</head>
+<body>
+<main class="wrap">
+<span id="en"></span><span id="zh"></span><span id="zh-Hant"></span>
+<article lang="en">
+<header class="mast"><a href="/" target="_blank" rel="noopener noreferrer">Neo-CohMetrix <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a><nav aria-label="Language"><a href="#en" lang="en" aria-current="true">English</a> <a href="#zh" lang="zh-Hans">简体中文</a> <a href="#zh-Hant" lang="zh-Hant">繁體中文</a></nav></header>
+<div class="hero">
+  <div>
+    <div class="tag"><span>Use cases</span><a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">I · Understanding humans through AI <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+    <h1>Who missed the train?</h1>
+    <p class="lede">“Ruth called Liv after she missed the train.” The editor knows Liv missed it. A new reader thinks Ruth did. The names and the train appear in both readings. Tess wonders whether a program that measures links between sentences can predict which person a reader will pick.</p>
+    <p class="note">A fictional example. Try both choices here without signing in.</p>
+  </div>
+  <svg class="cover" aria-hidden="true" viewBox="0 0 440 280" stroke="#271f42" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><rect x="-5" y="-5" width="450" height="290" rx="0" fill="#ffcbad"/><path d="M-5 220L270 -2H420L100 280H0Z" fill="#fff" opacity=".22" stroke="none"/><path d="M45 45v24M33 57h24M382 207v26M369 220h26" fill="none"/><g transform="rotate(-5 218 140)"><rect x="82" y="52" width="276" height="191" rx="9" fill="#271f42"/><rect x="76" y="46" width="276" height="191" rx="9" fill="#fffbef"/><path d="M106 201h215M106 76v125" fill="none"/><rect x="128" y="151" width="28" height="50" rx="4" fill="#4acebd"/><rect x="173" y="103" width="28" height="98" rx="4" fill="#ff8960"/><rect x="218" y="128" width="28" height="73" rx="4" fill="#996eeb"/><rect x="263" y="84" width="28" height="117" rx="4" fill="#4acebd"/></g><circle cx="316" cy="79" r="52" fill="#271f42"/><circle cx="312" cy="74" r="52" fill="#ffdb83"/><text x="312" y="87" font-size="48" text-anchor="middle">→</text></svg>
+</div>
+<section class="question">
+  <div class="kicker">Compare the choices</div>
+  <h2>Which revision is the sharper test of reference?</h2>
+  <div class="pair">
+    <details><summary><b>A</b><span>“Ruth called Liv after Liv missed the train.”</span></summary><p>Repeating Liv identifies the traveller while keeping the event and its order intact. Compare how often readers identify Liv across the two versions.</p></details>
+    <details><summary><b>B</b><span>“After the delay, Ruth called Liv because she was worried.”</span></summary><p>The added connective suggests a cause, but the event and emotion have changed too. A difference in answers would be hard to explain.</p></details>
+  </div>
+</section>
+<div class="reading">
+  <section>
+    <div class="kicker">In the app</div>
+    <h2>Neo-CohMetrix</h2>
+    <ol>
+      <li>Prepare two copies of a short English narrative in Neo-CohMetrix. Keep the same genre and surrounding sentences. Replace only the ambiguous sentence in one copy.</li>
+      <li>Review the recommended layers. Select L3 for reference and L5 for connectives. Run both texts with identical settings and record which measures are available.</li>
+      <li>Before asking readers, write a prediction from the referential cues. If model interpretation is available, record its prediction separately. Mark any missing prediction as missing.</li>
+    </ol>
+    <div class="actions"><a class="launch" href="/" target="_blank" rel="noopener noreferrer">Open the app <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+    <a href="/factsheet.html#en" target="_blank" rel="noopener noreferrer">Read the app guide <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+  </section>
+  <section>
+    <h2>Try it without help</h2>
+    <p>On paper, rewrite “Nora thanked Eva because she found the key” so that Eva clearly found it.</p>
+    <details><summary>See a possible answer</summary><p>“Nora thanked Eva because Eva found the key.” Ask a fresh reader who found it. Counting repeated names alone cannot settle what the reader understood.</p></details>
+  </section>
+  <section class="research">
+    <div class="kicker">Research question · I</div>
+    <h2>Can a reader model anticipate a split in interpretation?</h2>
+    <p>Give each reader one randomly chosen version per passage. Compare predictions from model interpretations and a nearest-name rule against unaided answers on fresh passages. Repeating names also changes style, which may influence readers.</p>
+    <a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">Understanding humans through AI <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+  </section>
+</div>
+<footer class="foot"><span>Professor Hu’s Studio · Neo-CohMetrix</span><a href="https://web.xiangenhu.info/ai-and-human-behavior" target="_blank" rel="noopener noreferrer">Explore the three research directions <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></footer>
+</article>
+<article lang="zh-Hans">
+<header class="mast"><a href="/" target="_blank" rel="noopener noreferrer">Neo-CohMetrix <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a><nav aria-label="语言"><a href="#en" lang="en">English</a> <a href="#zh" lang="zh-Hans" aria-current="true">简体中文</a> <a href="#zh-Hant" lang="zh-Hant">繁體中文</a></nav></header>
+<div class="hero">
+  <div>
+    <div class="tag"><span>应用案例</span><a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">I · 通过 AI 理解人 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+    <h1>谁没赶上火车？</h1>
+    <p class="lede">“Ruth called Liv after she missed the train.” 编辑知道没赶上火车的是 Liv。新读者却以为是 Ruth。两种理解里的人名和火车都一样。泰丝想知道，分析句间联系的程序能预测读者会选谁吗？</p>
+    <p class="note">这是一个虚构案例。无需登录即可在本页试选两种做法。</p>
+  </div>
+  <svg class="cover" aria-hidden="true" viewBox="0 0 440 280" stroke="#271f42" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><rect x="-5" y="-5" width="450" height="290" rx="0" fill="#ffcbad"/><path d="M-5 220L270 -2H420L100 280H0Z" fill="#fff" opacity=".22" stroke="none"/><path d="M45 45v24M33 57h24M382 207v26M369 220h26" fill="none"/><g transform="rotate(-5 218 140)"><rect x="82" y="52" width="276" height="191" rx="9" fill="#271f42"/><rect x="76" y="46" width="276" height="191" rx="9" fill="#fffbef"/><path d="M106 201h215M106 76v125" fill="none"/><rect x="128" y="151" width="28" height="50" rx="4" fill="#4acebd"/><rect x="173" y="103" width="28" height="98" rx="4" fill="#ff8960"/><rect x="218" y="128" width="28" height="73" rx="4" fill="#996eeb"/><rect x="263" y="84" width="28" height="117" rx="4" fill="#4acebd"/></g><circle cx="316" cy="79" r="52" fill="#271f42"/><circle cx="312" cy="74" r="52" fill="#ffdb83"/><text x="312" y="87" font-size="48" text-anchor="middle">→</text></svg>
+</div>
+<section class="question">
+  <div class="kicker">比较两种选择</div>
+  <h2>要单独考察指代关系，哪种改法更合适？</h2>
+  <div class="pair">
+    <details><summary><b>A</b><span>“Ruth called Liv after Liv missed the train.”</span></summary><p>再次写出 Liv，既点明了乘车人，也保留了原来的事件和先后顺序。可以比较两个版本中选 Liv 的读者比例。</p></details>
+    <details><summary><b>B</b><span>“After the delay, Ruth called Liv because she was worried.”</span></summary><p>新增的连接词提示了因果关系，但事件和情绪也变了。即使读者的答案有差异，也很难解释原因。</p></details>
+  </div>
+</section>
+<div class="reading">
+  <section>
+    <div class="kicker">动手试一试</div>
+    <h2>Neo-CohMetrix</h2>
+    <ol>
+      <li>在 Neo-CohMetrix 中准备同一篇英文短篇叙事的两个版本。选用同一体裁，保留前后文，只替换其中一个版本里有歧义的句子。</li>
+      <li>查看推荐的分析层。选 L3 看指代，选 L5 看连接词。用相同设置分析两版文字，记下能取得哪些指标。</li>
+      <li>询问读者前，先根据指代线索写出预测。如有模型解读，另记模型的预测。没有给出预测的地方留作缺失。</li>
+    </ol>
+    <div class="actions"><a class="launch" href="/" target="_blank" rel="noopener noreferrer">打开应用 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+    <a href="/factsheet.html#zh-CN" target="_blank" rel="noopener noreferrer">阅读应用指南 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+  </section>
+  <section>
+    <h2>独立试一试</h2>
+    <p>在纸上改写“Nora thanked Eva because she found the key”，让人一看就知道是 Eva 找到了钥匙。</p>
+    <details><summary>查看参考答案</summary><p>“Nora thanked Eva because Eva found the key.” 再请没读过原句的人说说谁找到了钥匙。只数人名重复次数，无法确定读者怎样理解。</p></details>
+  </section>
+  <section class="research">
+    <div class="kicker">研究问题 · I</div>
+    <h2>读者模型能预见理解上的分歧吗？</h2>
+    <p>每篇文章随机给每位读者一个版本。用新文章的独立作答，检验模型解读和“选最近的人名”这条规则各自的预测。重复人名也改变了文风，可能影响读者。</p>
+    <a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">通过 AI 理解人 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+  </section>
+</div>
+<footer class="foot"><span>胡教授工作室 · Neo-CohMetrix</span><a href="https://web.xiangenhu.info/ai-and-human-behavior" target="_blank" rel="noopener noreferrer">了解三大研究方向 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></footer>
+</article>
+<article lang="zh-Hant">
+<header class="mast"><a href="/" target="_blank" rel="noopener noreferrer">Neo-CohMetrix <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a><nav aria-label="語言"><a href="#en" lang="en">English</a> <a href="#zh" lang="zh-Hans">简体中文</a> <a href="#zh-Hant" lang="zh-Hant" aria-current="true">繁體中文</a></nav></header>
+<div class="hero">
+  <div>
+    <div class="tag"><span>應用案例</span><a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">I · 通過 AI 理解人 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+    <h1>誰沒趕上火車？</h1>
+    <p class="lede">“Ruth called Liv after she missed the train.” 編輯知道沒趕上火車的是 Liv。新讀者卻以為是 Ruth。兩種理解里的人名和火車都一樣。泰絲想知道，分析句間聯繫的程序能預測讀者會選誰嗎？</p>
+    <p class="note">這是一個虛構案例。無需登入即可在本頁試選兩種做法。</p>
+  </div>
+  <svg class="cover" aria-hidden="true" viewBox="0 0 440 280" stroke="#271f42" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><rect x="-5" y="-5" width="450" height="290" rx="0" fill="#ffcbad"/><path d="M-5 220L270 -2H420L100 280H0Z" fill="#fff" opacity=".22" stroke="none"/><path d="M45 45v24M33 57h24M382 207v26M369 220h26" fill="none"/><g transform="rotate(-5 218 140)"><rect x="82" y="52" width="276" height="191" rx="9" fill="#271f42"/><rect x="76" y="46" width="276" height="191" rx="9" fill="#fffbef"/><path d="M106 201h215M106 76v125" fill="none"/><rect x="128" y="151" width="28" height="50" rx="4" fill="#4acebd"/><rect x="173" y="103" width="28" height="98" rx="4" fill="#ff8960"/><rect x="218" y="128" width="28" height="73" rx="4" fill="#996eeb"/><rect x="263" y="84" width="28" height="117" rx="4" fill="#4acebd"/></g><circle cx="316" cy="79" r="52" fill="#271f42"/><circle cx="312" cy="74" r="52" fill="#ffdb83"/><text x="312" y="87" font-size="48" text-anchor="middle">→</text></svg>
+</div>
+<section class="question">
+  <div class="kicker">比較兩種選擇</div>
+  <h2>要單獨考察指代關係，哪種改法更合適？</h2>
+  <div class="pair">
+    <details><summary><b>A</b><span>“Ruth called Liv after Liv missed the train.”</span></summary><p>再次寫出 Liv，既點明瞭乘車人，也保留了原來的事件和先後順序。可以比較兩個版本中選 Liv 的讀者比例。</p></details>
+    <details><summary><b>B</b><span>“After the delay, Ruth called Liv because she was worried.”</span></summary><p>新增的連接詞提示了因果關係，但事件和情緒也變了。即使讀者的答案有差異，也很難解釋原因。</p></details>
+  </div>
+</section>
+<div class="reading">
+  <section>
+    <div class="kicker">動手試一試</div>
+    <h2>Neo-CohMetrix</h2>
+    <ol>
+      <li>在 Neo-CohMetrix 中準備同一篇英文短篇敘事的兩個版本。選用同一體裁，保留前後文，只替換其中一個版本里有歧義的句子。</li>
+      <li>查看推薦的分析層。選 L3 看指代，選 L5 看連接詞。用相同設置分析兩版文字，記下能取得哪些指標。</li>
+      <li>詢問讀者前，先根據指代線索寫出預測。如有模型解讀，另記模型的預測。沒有給出預測的地方留作缺失。</li>
+    </ol>
+    <div class="actions"><a class="launch" href="/" target="_blank" rel="noopener noreferrer">打開應用 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+    <a href="/factsheet.html#zh-TW" target="_blank" rel="noopener noreferrer">閱讀應用指南 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></div>
+  </section>
+  <section>
+    <h2>獨立試一試</h2>
+    <p>在紙上改寫“Nora thanked Eva because she found the key”，讓人一看就知道是 Eva 找到了鑰匙。</p>
+    <details><summary>查看參考答案</summary><p>“Nora thanked Eva because Eva found the key.” 再請沒讀過原句的人說說誰找到了鑰匙。只數人名重復次數，無法確定讀者怎樣理解。</p></details>
+  </section>
+  <section class="research">
+    <div class="kicker">研究問題 · I</div>
+    <h2>讀者模型能預見理解上的分歧嗎？</h2>
+    <p>每篇文章隨機給每位讀者一個版本。用新文章的獨立作答，檢驗模型解讀和“選最近的人名”這條規則各自的預測。重復人名也改變了文風，可能影響讀者。</p>
+    <a href="https://web.xiangenhu.info/ai-and-human-behavior#through-ai" target="_blank" rel="noopener noreferrer">通過 AI 理解人 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a>
+  </section>
+</div>
+<footer class="foot"><span>胡教授工作室 · Neo-CohMetrix</span><a href="https://web.xiangenhu.info/ai-and-human-behavior" target="_blank" rel="noopener noreferrer">瞭解三大研究方向 <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.55"/></svg></a></footer>
+</article>
+</main>
+</body>
+</html>
